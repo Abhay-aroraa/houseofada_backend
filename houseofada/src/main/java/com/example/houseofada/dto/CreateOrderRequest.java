@@ -7,6 +7,7 @@ import java.util.List;
 public class CreateOrderRequest {
     private Long userId;                 // the user placing the order
     private AddressRequest shippingAddress; // shipping address
-    private List<OrderItemRequest> items;   // products in the order
+    private List<OrderItemRequest> items;
+    private String paymentId;// products in the order
 }
 

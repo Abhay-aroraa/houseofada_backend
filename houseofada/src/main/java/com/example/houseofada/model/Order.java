@@ -25,9 +25,6 @@ public class Order {
     private Double totalAmount;
 
     private String status;
-    // PENDING, PAID, COMPLETED
-
-    private String paymentId; // e.g. Razorpay/Stripe ID
 
 
     @CreationTimestamp
@@ -48,5 +45,12 @@ public class Order {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     @JsonIgnore
-    private User user; // Link to the user who placed the order
+    private User user;
+
+
+    private String paymentId;
+    private String razorpayOrderId;
+
+
+
 }

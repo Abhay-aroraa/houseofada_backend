@@ -33,10 +33,16 @@ public class ProductController {
 
     // GET all products
     @GetMapping("/list")
-    public List<Product> getAllProducts() {
-        log.info("Fetching all products");
-        return productService.getAllProducts();
+    public ResponseEntity<List<Product>> getAllProducts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int limit) {
+
+        log.info("Fetching products - page: {}, limit: {}", page, limit);
+
+        List<Product> products = productService.getPaginatedProducts(page, limit);
+        return ResponseEntity.ok(products);
     }
+
 
     @GetMapping("/id/{productId}")
     public ResponseEntity<Product> getProductById(@PathVariable Long productId) {

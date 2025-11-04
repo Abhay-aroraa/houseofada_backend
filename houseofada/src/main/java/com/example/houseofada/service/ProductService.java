@@ -2,16 +2,17 @@ package com.example.houseofada.service;
 
 import com.example.houseofada.model.Product;
 import com.example.houseofada.repository.ProductRepository;
-import jakarta.persistence.Cacheable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
@@ -19,46 +20,71 @@ import java.util.Optional;
 public class ProductService {
 
     private final ProductRepository productRepository;
-    private static final String CACHE_NAME = "products";
+    private static final String CACHE_NAME = "products:";
 
     @Autowired
     private RedisTemplate<String, Object> redisTemplateObj;
+
+    // ✅ PAGINATION WITH REDIS
+    public List<Product> getPaginatedProducts(int page, int limit) {
+        String cacheKey = CACHE_NAME + "page:" + page + ":limit:" + limit;
+
+        // 1️⃣ Check Redis cache first
+        List<Product> cachedProducts = (List<Product>) redisTemplateObj.opsForValue().get(cacheKey);
+        if (cachedProducts != null) {
+            log.info("✅ Returning cached products for key {}", cacheKey);
+            return cachedProducts;
+        }
+
+        // 2️⃣ Fetch paginated products from DB
+        Pageable pageable = PageRequest.of(page, limit);
+        Page<Product> productPage = productRepository.findAll(pageable);
+        List<Product> products = productPage.getContent();
+
+        // 3️⃣ Cache the page in Redis for 5 minutes
+        redisTemplateObj.opsForValue().set(cacheKey, products, 5, TimeUnit.MINUTES);
+        log.info("📦 Cached {} products for key {}", products.size(), cacheKey);
+
+        return products;
+    }
+
+    // ✅ Existing method (used when fetching all products without pagination)
     public List<Product> getAllProducts() {
         return productRepository.findAll();
     }
 
-
-
-
-
-
+    // ✅ Get product by ID (already optimized)
     public Product getProductById(Long productId) {
-        // 1️⃣ Check Redis first
-        Product cachedProduct = (Product) redisTemplateObj.opsForValue().get(CACHE_NAME + productId);
+        String cacheKey = CACHE_NAME + "id:" + productId;
+
+        Product cachedProduct = (Product) redisTemplateObj.opsForValue().get(cacheKey);
         if (cachedProduct != null) {
             log.info("Product {} fetched from Redis", productId);
             return cachedProduct;
         }
 
-        // 2️⃣ If not in Redis, fetch from DB
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        // 3️⃣ Save to Redis
-        redisTemplateObj.opsForValue().set(CACHE_NAME + productId, product);
+        redisTemplateObj.opsForValue().set(cacheKey, product, 10, TimeUnit.MINUTES);
         log.info("Product {} saved to Redis", productId);
 
         return product;
     }
 
+    // ✅ Search products (no caching — because search results vary)
     public List<Product> searchProducts(String keyword) {
         return productRepository.searchProducts(keyword);
     }
-    // ADD a new product
+
+    // ✅ Add a new product (and clear cached pages)
     public Product addProduct(Product product) {
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        clearPaginatedCache();
+        return savedProduct;
     }
 
+    // ✅ Update product (and clear cached pages)
     public Product updateProduct(Long id, Product updatedProduct) {
         Product existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
@@ -69,15 +95,23 @@ public class ProductService {
         existingProduct.setStock(updatedProduct.getStock());
         existingProduct.setImageUrl(updatedProduct.getImageUrl());
 
-        return productRepository.save(existingProduct);
+        Product savedProduct = productRepository.save(existingProduct);
+        clearPaginatedCache();
+        return savedProduct;
     }
 
-    // DELETE a product by ID
+    // ✅ Delete product (and clear cached pages)
     public void deleteProduct(Long id) {
         if (!productRepository.existsById(id)) {
             throw new RuntimeException("Product not found with id: " + id);
         }
-
         productRepository.deleteById(id);
+        clearPaginatedCache();
+    }
+
+    // 🔁 Clear cached product pages when product data changes
+    private void clearPaginatedCache() {
+        log.info("🧹 Clearing cached product pages...");
+        redisTemplateObj.delete(redisTemplateObj.keys(CACHE_NAME + "page:*"));
     }
 }
