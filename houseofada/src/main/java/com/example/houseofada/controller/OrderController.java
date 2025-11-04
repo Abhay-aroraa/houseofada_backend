@@ -3,15 +3,19 @@ package com.example.houseofada.controller;
 import com.example.houseofada.dto.AdminOrderDTO;
 import com.example.houseofada.dto.CreateOrderRequest;
 import com.example.houseofada.dto.OrderResponseDTO;
+import com.example.houseofada.dto.PaymentVerificationRequest;
 import com.example.houseofada.model.Order;
 import com.example.houseofada.security.JwtUtil;
 import com.example.houseofada.service.OrderService;
+import com.example.houseofada.service.PaymentService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -22,27 +26,10 @@ public class OrderController {
     private OrderService orderService;
 
     @Autowired
+    private PaymentService paymentService;
+
+    @Autowired
     private JwtUtil jwtUtil;
-
-    // Create a new order
-    @PostMapping("/create")
-    public ResponseEntity<?> createOrder(@RequestHeader("Authorization") String token,
-                                         @RequestBody CreateOrderRequest request) {
-        try {
-            String email = jwtUtil.extractEmail(token.substring(7));
-            String role = jwtUtil.extractRole(token.substring(7));
-
-            if (!role.equals("USER")) {
-                return ResponseEntity.status(403).body("Only users can place orders");
-            }
-
-            OrderResponseDTO savedOrder = orderService.createOrder(request);
-            return ResponseEntity.ok(savedOrder);
-        } catch (Exception e) {
-            return ResponseEntity.status(400).body(e.getMessage());
-        }
-    }
-
 
 
     // Get all orders of logged-in user

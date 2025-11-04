@@ -9,11 +9,15 @@ import com.example.houseofada.repository.ProductRepository;
 import com.example.houseofada.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -32,12 +36,10 @@ public class OrderService {
     @Autowired
     private UserRepository userRepository;
 
-    public OrderResponseDTO createOrder(CreateOrderRequest request) {
-        // Fetch user
+    public OrderResponseDTO createOrderAfterPayment(CreateOrderRequest request, String razorpayOrderId, String razorpayPaymentId) {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
 
-        // Create address entity
         Address address = Address.builder()
                 .customerName(request.getShippingAddress().getCustomerName())
                 .phone(request.getShippingAddress().getPhone())
@@ -46,12 +48,13 @@ public class OrderService {
                 .pincode(request.getShippingAddress().getPincode())
                 .build();
 
-        // Create order
         Order order = Order.builder()
                 .user(user)
                 .shippingAddress(address)
-                .status("PENDING")
+                .status("PAID")
                 .orderCode(generateOrderCode())
+                .razorpayOrderId(razorpayOrderId)      // ✅ store Razorpay order ID
+                .paymentId(razorpayPaymentId)          // ✅ store payment ID
                 .build();
 
         double totalAmount = 0;
@@ -76,8 +79,8 @@ public class OrderService {
         order.setTotalAmount(totalAmount);
         order.setItems(orderItems);
 
-        // Save order
         Order savedOrder = orderRepository.save(order);
+
 
         // Map to DTO
         List<OrderItemDTO> itemsDTO = savedOrder.getItems().stream()
@@ -104,6 +107,8 @@ public class OrderService {
         return new OrderResponseDTO(
                 savedOrder.getId(),
                 savedOrder.getOrderCode(),
+                savedOrder.getUser().getName(),        // 👈 add this
+                savedOrder.getUser().getEmail(),       // 👈 and this
                 addressDTO,
                 savedOrder.getTotalAmount(),
                 savedOrder.getStatus(),
@@ -159,6 +164,7 @@ public class OrderService {
             return orderRepository.findByUser(user);
         }
     }
+
 
     public Optional<Order> getOrderById(Long id, String email) {
         User user = userRepository.findByEmail(email)
