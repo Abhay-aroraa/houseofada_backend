@@ -176,4 +176,9 @@ public class OrderService {
         log.warn("Unauthorized access for order {} by {}", id, email);
         return Optional.empty();
     }
+
+    public Optional<Order> getById(Long id) {
+        return orderRepository.findById(id);
+    }
+
 }

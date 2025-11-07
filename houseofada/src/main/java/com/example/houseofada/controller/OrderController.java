@@ -6,16 +6,22 @@ import com.example.houseofada.dto.OrderResponseDTO;
 import com.example.houseofada.dto.PaymentVerificationRequest;
 import com.example.houseofada.model.Order;
 import com.example.houseofada.security.JwtUtil;
+import com.example.houseofada.service.InvoiceService;
 import com.example.houseofada.service.OrderService;
 import com.example.houseofada.service.PaymentService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.ByteArrayInputStream;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -31,9 +37,12 @@ public class OrderController {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private InvoiceService invoiceService;
+
 
     // Get all orders of logged-in user
-    @GetMapping("/my")
+    @GetMapping("/myorders")
     public ResponseEntity<?> getMyOrders(@RequestHeader("Authorization") String token) {
         try {
             String email = jwtUtil.extractEmail(token.substring(7));
@@ -76,4 +85,44 @@ public class OrderController {
             return ResponseEntity.status(401).body("Unauthorized or invalid token");
         }
     }
+    @GetMapping("/invoice/{orderId}")
+    public ResponseEntity<?> downloadInvoice(@PathVariable Long orderId) {
+
+        log.info("📄 Invoice API HIT — Order ID: {}", orderId);
+
+        try {
+            log.info("📄 Invoice API HIT — Order ID: {}", orderId);
+            Optional<Order> orderOpt = orderService.getById(orderId);
+            log.info("📄 Invoice API HIT — Order ID: {}", orderId);
+            if (orderOpt.isEmpty()) {
+                log.error("❌ Order not found for ID: {}", orderId);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("Order not found");
+            }
+
+            log.info("✅ Order found. Generating invoice for: {}", orderOpt.get().getUser().getEmail());
+
+            ByteArrayInputStream pdf = invoiceService.generateInvoice(orderOpt);
+
+            log.info("✅ Invoice PDF generated successfully for Order ID {}", orderId);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.add("Content-Disposition", "attachment; filename=invoice_" + orderId + ".pdf");
+
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(new InputStreamResource(pdf));
+
+        } catch (Exception e) {
+
+            log.error("🔥 ERROR while generating invoice for ID {}: {}", orderId, e.getMessage());
+            e.printStackTrace();
+
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Invoice generation failed: " + e.getMessage());
+        }
+    }
+
+
 }
