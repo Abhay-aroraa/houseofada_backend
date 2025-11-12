@@ -110,6 +110,23 @@ public class InvoiceService {
             custDetails.setSpacingAfter(20);
             document.add(custDetails);
 
+            // ------- DELIVERY ADDRESS -------
+            Paragraph addressTitle = new Paragraph("Delivery Address", smallBold);
+            addressTitle.setSpacingBefore(10);
+            addressTitle.setSpacingAfter(5);
+            document.add(addressTitle);
+
+            Paragraph addressDetails = new Paragraph(
+                    order.getShippingAddress().getCustomerName()+ "\n" +
+                            order.getShippingAddress().getPhone() + "\n" +
+                            order.getShippingAddress().getAddressLine() + ", " +
+                            order.getShippingAddress().getCity() + "\n" +
+                            order.getShippingAddress().getPincode()
+            );
+            addressDetails.setSpacingAfter(20);
+            document.add(addressDetails);
+
+
 // -------- PRODUCT TABLE (CLEAN) ---------
             log.info("Adding product table with {} items", order.getItems().size());
 

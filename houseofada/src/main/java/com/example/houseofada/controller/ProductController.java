@@ -30,6 +30,12 @@ public class ProductController {
         this.imageUploadService = imageUploadService;
         this.productRepository = productRepository;
     }
+    @GetMapping("/category")
+    public List<Product> getByCategory(@RequestParam String category) {
+        return productRepository.findByCategoryIgnoreCase(category);
+    }
+
+
 
     // GET all products
     @GetMapping("/list")
@@ -65,7 +71,9 @@ public class ProductController {
             @RequestParam("description") String description,
             @RequestParam("price") double price,
             @RequestParam("file") MultipartFile file,
-            @RequestParam("stock") int stock)
+            @RequestParam("stock") int stock,
+            @RequestParam("category") String category)
+
 
     {
 
@@ -79,6 +87,7 @@ public class ProductController {
             product.setPrice(price);
             product.setImageUrl(imageUrl);
             product.setStock(stock);
+            product.setCategory(category);
             return productService.addProduct(product);
         } catch (Exception e) {
             log.error("Error uploading product: {}", e.getMessage());

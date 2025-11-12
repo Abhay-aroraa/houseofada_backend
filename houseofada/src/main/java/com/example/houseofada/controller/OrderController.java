@@ -1,10 +1,8 @@
 package com.example.houseofada.controller;
 
 import com.example.houseofada.dto.AdminOrderDTO;
-import com.example.houseofada.dto.CreateOrderRequest;
-import com.example.houseofada.dto.OrderResponseDTO;
-import com.example.houseofada.dto.PaymentVerificationRequest;
 import com.example.houseofada.model.Order;
+import com.example.houseofada.repository.OrderRepository;
 import com.example.houseofada.security.JwtUtil;
 import com.example.houseofada.service.InvoiceService;
 import com.example.houseofada.service.OrderService;
@@ -16,11 +14,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -33,6 +31,9 @@ public class OrderController {
 
     @Autowired
     private PaymentService paymentService;
+
+    @Autowired
+    private OrderRepository orderRepository;
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -54,6 +55,18 @@ public class OrderController {
             return ResponseEntity.status(401).body("Unauthorized or invalid token");
         }
     }
+    @GetMapping("/order-code")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getByOrderCode(@RequestParam String code) {
+        List<Order> orders = orderRepository.findByOrderCode(code);
+        if (orders.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("No order found with code: " + code);
+        }
+        return ResponseEntity.ok(orders);
+    }
+
+
 
     @GetMapping("/admin/all")
     public ResponseEntity<?> getAllOrdersForAdmin(@RequestHeader("Authorization") String token) {

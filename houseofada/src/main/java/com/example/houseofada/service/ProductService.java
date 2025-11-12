@@ -53,7 +53,7 @@ public class ProductService {
         return productRepository.findAll();
     }
 
-    // ✅ Get product by ID (already optimized)
+
     public Product getProductById(Long productId) {
         String cacheKey = CACHE_NAME + "id:" + productId;
 
@@ -77,14 +77,15 @@ public class ProductService {
         return productRepository.searchProducts(keyword);
     }
 
-    // ✅ Add a new product (and clear cached pages)
+
     public Product addProduct(Product product) {
         Product savedProduct = productRepository.save(product);
         clearPaginatedCache();
         return savedProduct;
     }
 
-    // ✅ Update product (and clear cached pages)
+
+
     public Product updateProduct(Long id, Product updatedProduct) {
         Product existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
@@ -100,7 +101,7 @@ public class ProductService {
         return savedProduct;
     }
 
-    // ✅ Delete product (and clear cached pages)
+
     public void deleteProduct(Long id) {
         if (!productRepository.existsById(id)) {
             throw new RuntimeException("Product not found with id: " + id);
@@ -109,7 +110,7 @@ public class ProductService {
         clearPaginatedCache();
     }
 
-    // 🔁 Clear cached product pages when product data changes
+
     private void clearPaginatedCache() {
         log.info("🧹 Clearing cached product pages...");
         redisTemplateObj.delete(redisTemplateObj.keys(CACHE_NAME + "page:*"));
