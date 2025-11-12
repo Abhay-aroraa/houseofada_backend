@@ -12,5 +12,4 @@ public class HouseofadaApplication {
 		SpringApplication.run(HouseofadaApplication.class, args);
 		System.out.print("abhayy");
 	}
-
 }

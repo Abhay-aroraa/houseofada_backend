@@ -23,5 +23,5 @@ public class Product {
     private String imageUrl;
     private Integer stock;
 
-
+    private String category;
 }

@@ -120,8 +120,9 @@ public class OrderService {
 
     private String generateOrderCode() {
         long count = orderRepository.count() + 1;
-        return String.format("HADA-%d-%06d", LocalDate.now().getYear(), count);
+        return String.format("HADA%d%06d", LocalDate.now().getYear(), count);
     }
+
 
 
     public List<AdminOrderDTO> getAllOrdersForAdmin() {
@@ -176,4 +177,9 @@ public class OrderService {
         log.warn("Unauthorized access for order {} by {}", id, email);
         return Optional.empty();
     }
+
+    public Optional<Order> getById(Long id) {
+        return orderRepository.findById(id);
+    }
+
 }
