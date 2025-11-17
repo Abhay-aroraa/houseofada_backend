@@ -37,17 +37,16 @@ public class ProductController {
 
 
 
-    // GET all products
     @GetMapping("/list")
     public ResponseEntity<List<Product>> getAllProducts(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int limit) {
-
-        log.info("Fetching products - page: {}, limit: {}", page, limit);
-
-        List<Product> products = productService.getPaginatedProducts(page, limit);
+            @RequestParam(defaultValue = "12") int limit,
+            @RequestParam(defaultValue = "none") String sort
+    ) {
+        List<Product> products = productService.getPaginatedProducts(page, limit, sort);
         return ResponseEntity.ok(products);
     }
+
 
 
     @GetMapping("/id/{productId}")
@@ -116,14 +115,16 @@ public class ProductController {
 
 
     // DELETE: Delete product by ID
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/id/{productId}")
     public void deleteProduct(@PathVariable Long productId) {
         log.info("Request to delete product with ID: {}", productId);
-        productService.deleteProduct(productId);
+        productService.deleteProductAndReferences(productId);
         log.info("Product deleted successfully: {}", productId);
     }
 
     // PUT: Update product by ID
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/id/{productId}")
     public Product updateProduct(@PathVariable Long productId, @RequestBody Product product) {
         log.info("Request to update product with ID: {}", productId);
