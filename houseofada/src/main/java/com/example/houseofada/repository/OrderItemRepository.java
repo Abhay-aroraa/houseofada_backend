@@ -1,9 +1,16 @@
 package com.example.houseofada.repository;
 
 import com.example.houseofada.model.OrderItem;
+import io.lettuce.core.dynamic.annotation.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
+    @Modifying
+    @Query("DELETE FROM OrderItem o WHERE o.product.id = :productId")
+    int deleteByProductId(@Param("productId") Long productId);
+
 }

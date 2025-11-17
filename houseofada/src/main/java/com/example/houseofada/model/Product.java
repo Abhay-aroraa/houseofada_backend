@@ -1,11 +1,8 @@
 package com.example.houseofada.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
+import lombok.*;
+import java.util.List;
 
 @Entity
 @Data
@@ -13,6 +10,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class Product {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -20,8 +18,11 @@ public class Product {
     private String name;
     private String description;
     private Double price;
-    private String imageUrl;
+    private String imageUrl; // keep this for main/thumbnail image
     private Integer stock;
-
     private String category;
+
+    // 👇 New Relationship
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ProductImage> images;
 }
