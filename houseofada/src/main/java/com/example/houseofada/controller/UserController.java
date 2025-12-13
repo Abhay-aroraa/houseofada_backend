@@ -82,7 +82,7 @@ public class UserController {
     }
 
 
-    // ✅ VERIFY OTP & REGISTER USER + RETURN TOKEN
+
     @PostMapping("/verify-otp")
     public ResponseEntity<Map<String, String>> verifyOtpAndRegister(@RequestBody Map<String, String> request) {
         String email = request.get("email");
