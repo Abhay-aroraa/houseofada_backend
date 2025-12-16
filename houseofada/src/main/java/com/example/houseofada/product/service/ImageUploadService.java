@@ -1,4 +1,4 @@
-package com.example.houseofada.service;
+package com.example.houseofada.product.service;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;

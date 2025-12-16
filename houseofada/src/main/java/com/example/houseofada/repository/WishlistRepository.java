@@ -2,7 +2,7 @@ package com.example.houseofada.repository;
 
 import com.example.houseofada.model.Wishlist;
 import com.example.houseofada.model.User;
-import com.example.houseofada.model.Product;
+import com.example.houseofada.product.model.Product;
 import io.lettuce.core.dynamic.annotation.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

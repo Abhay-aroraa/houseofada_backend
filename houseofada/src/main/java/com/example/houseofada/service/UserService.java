@@ -3,7 +3,6 @@ package com.example.houseofada.service;
 import com.example.houseofada.dto.UserResponse;
 import com.example.houseofada.exception.UserNotFoundException;
 import com.example.houseofada.model.AuthRequest;
-import com.example.houseofada.model.Product;
 import com.example.houseofada.model.User;
 import com.example.houseofada.repository.UserRepository;
 import com.example.houseofada.security.JwtUtil;

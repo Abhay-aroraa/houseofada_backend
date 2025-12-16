@@ -1,7 +1,6 @@
 package com.example.houseofada.controller;
 
 import com.example.houseofada.model.AuthRequest;
-import com.example.houseofada.model.Product;
 import com.example.houseofada.model.User;
 import com.example.houseofada.repository.UserRepository;
 import com.example.houseofada.security.JwtUtil;

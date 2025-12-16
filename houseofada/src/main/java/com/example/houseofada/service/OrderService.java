@@ -3,9 +3,11 @@ package com.example.houseofada.service;
 import com.example.houseofada.dto.*;
 import com.example.houseofada.exception.UserNotFoundException;
 import com.example.houseofada.model.*;
+import com.example.houseofada.product.model.Product;
+import com.example.houseofada.product.service.ProductService;
 import com.example.houseofada.repository.OrderItemRepository;
 import com.example.houseofada.repository.OrderRepository;
-import com.example.houseofada.repository.ProductRepository;
+import com.example.houseofada.product.repository.ProductRepository;
 import com.example.houseofada.repository.UserRepository;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -13,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 
