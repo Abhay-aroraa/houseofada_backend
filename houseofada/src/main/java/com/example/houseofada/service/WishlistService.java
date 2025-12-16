@@ -1,10 +1,10 @@
 package com.example.houseofada.service;
 
 import com.example.houseofada.exception.UserNotFoundException;
-import com.example.houseofada.model.Product;
+import com.example.houseofada.product.model.Product;
 import com.example.houseofada.model.User;
 import com.example.houseofada.model.Wishlist;
-import com.example.houseofada.repository.ProductRepository;
+import com.example.houseofada.product.repository.ProductRepository;
 import com.example.houseofada.repository.UserRepository;
 import com.example.houseofada.repository.WishlistRepository;
 import lombok.RequiredArgsConstructor;

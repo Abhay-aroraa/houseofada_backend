@@ -1,6 +1,6 @@
-package com.example.houseofada.repository;
+package com.example.houseofada.product.repository;
 
-import com.example.houseofada.model.ProductImage;
+import com.example.houseofada.product.model.ProductImage;
 import io.lettuce.core.dynamic.annotation.Param;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;

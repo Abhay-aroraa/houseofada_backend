@@ -1,4 +1,4 @@
-package com.example.houseofada.model;
+package com.example.houseofada.product.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
