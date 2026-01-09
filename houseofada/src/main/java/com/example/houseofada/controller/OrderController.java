@@ -7,6 +7,7 @@ import com.example.houseofada.security.JwtUtil;
 import com.example.houseofada.service.InvoiceService;
 import com.example.houseofada.service.OrderService;
 import com.example.houseofada.service.PaymentService;
+import com.example.houseofada.service.RefundService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
@@ -18,7 +19,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
+import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -37,6 +40,9 @@ public class OrderController {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private  RefundService refundService;
 
     @Autowired
     private InvoiceService invoiceService;
@@ -65,8 +71,6 @@ public class OrderController {
         }
         return ResponseEntity.ok(orders);
     }
-
-
 
     @GetMapping("/admin/all")
     public ResponseEntity<?> getAllOrdersForAdmin(@RequestHeader("Authorization") String token) {
@@ -136,6 +140,25 @@ public class OrderController {
                     .body("Invoice generation failed: " + e.getMessage());
         }
     }
+
+
+
+
+    @PutMapping("/{orderId}/cancel")
+    public ResponseEntity<?> cancelOrder(
+            @PathVariable Long orderId,
+            Principal principal
+    ) {
+        Order order = orderService.cancelOrder(orderId, principal.getName());
+
+        refundService.initiateRefund(order);
+
+        return ResponseEntity.ok(Map.of(
+                "message", "Order cancelled successfully. Refund initiated."
+        ));
+    }
+
+
 
 
 }

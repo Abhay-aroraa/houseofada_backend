@@ -84,6 +84,22 @@ public class PaymentService {
             throw new RuntimeException("Error verifying Razorpay payment: " + e.getMessage());
         }
     }
+    public double fetchPaidAmountFromRazorpay(String paymentId) {
+        try {
+            RazorpayClient razorpay = new RazorpayClient(keyId, keySecret);
+
+            Payment payment = razorpay.payments.fetch(paymentId);
+
+            // Razorpay amount is in paise (Object → Number → double)
+            return ((Number) payment.get("amount")).doubleValue() / 100.0;
+
+        } catch (Exception e) {
+            log.error("❌ Failed to fetch paid amount from Razorpay", e);
+            throw new RuntimeException("Unable to fetch payment amount from Razorpay");
+        }
+    }
+
+
 
 
 

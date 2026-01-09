@@ -1,6 +1,9 @@
 package com.example.houseofada.service;
 
 import com.example.houseofada.dto.*;
+import com.example.houseofada.exception.OrderCancellationNotAllowedException;
+import com.example.houseofada.exception.OrderNotFoundException;
+import com.example.houseofada.exception.UnauthorizedOrderActionException;
 import com.example.houseofada.exception.UserNotFoundException;
 import com.example.houseofada.model.*;
 import com.example.houseofada.repository.OrderItemRepository;
@@ -13,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 
@@ -48,6 +50,7 @@ public class OrderService {
     ) {
 
 
+
         log.info("🔥 Starting createOrderAfterPayment()");
         log.info("📦 Incoming order request: {}", request);
         log.info("💳 Razorpay Order ID: {}, Payment ID: {}", razorpayOrderId, razorpayPaymentId);
@@ -69,12 +72,12 @@ public class OrderService {
                 .build();
         log.info("✅ Address created: {}", address);
 
-        // 3️⃣ Create Order (not saved yet)
+
         log.info("🛒 Creating new order object...");
         Order order = Order.builder()
                 .user(user)
                 .shippingAddress(address)
-                .status("PAID")
+                .status(OrderStatus.CONFIRMED)
                 .orderCode(generateOrderCode())
                 .razorpayOrderId(razorpayOrderId)
                 .paymentId(razorpayPaymentId)
@@ -84,7 +87,6 @@ public class OrderService {
         double totalAmount = 0;
         List<OrderItem> orderItems = new ArrayList<>();
 
-        // 4️⃣ Loop through request items
         log.info("📦 Processing {} order items...", request.getItems().size());
         for (OrderItemRequest itemRequest : request.getItems()) {
 
@@ -122,7 +124,7 @@ public class OrderService {
                 Set<String> keys = redisTemplate.keys("products:*");
                 if (keys != null && !keys.isEmpty()) {
                     redisTemplate.delete(keys);
-                    log.info("Redis LIST cache cleared: " + keys);
+                    log.info("Redis LIST cache cleared: {}", keys);
                 }
 
 
@@ -203,6 +205,13 @@ public class OrderService {
         return response;
     }
 
+    public Optional<Order> getOrderByRazorpayOrderId(String razorpayOrderId) {
+        return orderRepository.findByRazorpayOrderId(razorpayOrderId);
+    }
+
+    public Order save(Order order) {
+        return orderRepository.save(order);
+    }
 
 
     private String generateOrderCode() {
@@ -229,7 +238,7 @@ public class OrderService {
             return AdminOrderDTO.builder()
                     .id(order.getId())
                     .totalAmount(order.getTotalAmount())
-                    .status(order.getStatus())
+                    .status(String.valueOf(order.getStatus()))
                     .paymentId(order.getPaymentId())
                     .createdAt(order.getCreatedAt())
                     .userName(order.getUser().getName())
@@ -268,5 +277,105 @@ public class OrderService {
     public Optional<Order> getById(Long id) {
         return orderRepository.findById(id);
     }
+
+    @Transactional
+    public Order cancelOrder(Long orderId, String email) {
+        log.info("🚨 CANCEL API HIT | orderId={} | email={}", orderId, email);
+
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
+
+        if (!order.getUser().getId().equals(user.getId())) {
+            throw new UnauthorizedOrderActionException(
+                    "You are not allowed to cancel this order"
+            );
+        }
+
+        if (order.getStatus().ordinal() >= OrderStatus.DISPATCHED.ordinal()) {
+            throw new OrderCancellationNotAllowedException(
+                    "Order cannot be cancelled once packed"
+            );
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+        order.setRefundStatus(RefundStatus.PENDING);
+
+
+        for (OrderItem item : order.getItems()) {
+            Product product = productRepository.findProductForUpdate(
+                    item.getProduct().getId()
+            );
+            product.setStock(product.getStock() + item.getQuantity());
+            productRepository.save(product);
+        }
+
+        orderRepository.save(order);
+        return order;
+    }
+
+    public Order dispatchOrder(Long orderId, DispatchRequest request) {
+
+        log.info("🚚 DISPATCH STARTED | orderId={}", orderId);
+
+        // 1️⃣ Validate request
+        if (request == null) {
+            log.error("❌ DispatchRequest is NULL | orderId={}", orderId);
+            throw new UserNotFoundException("Dispatch request cannot be null");
+        }
+
+        log.info(
+                "📦 Dispatch Request | courierName='{}' | trackingId='{}'",
+                request.getCourierName(),
+                request.getTrackingId()
+        );
+
+        // 2️⃣ Fetch order
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> {
+                    log.error("❌ Order NOT FOUND | orderId={}", orderId);
+                    return new OrderNotFoundException("Order not found");
+                });
+
+        log.info(
+                "📄 Order Found | orderId={} | currentStatus={}",
+                order.getId(),
+                order.getStatus()
+        );
+
+        // 3️⃣ Validate status
+        if (order.getStatus() != OrderStatus.CONFIRMED) {
+            log.error(
+                    "❌ INVALID STATUS | orderId={} | expected=CONFIRMED | actual={}",
+                    orderId,
+                    order.getStatus()
+            );
+            throw new RuntimeException("Only CONFIRMED orders can be dispatched");
+        }
+
+        // 4️⃣ Update order
+        order.setCourierName(request.getCourierName());
+        order.setTrackingId(request.getTrackingId());
+        order.setStatus(OrderStatus.DISPATCHED);
+
+        log.info(
+                "✅ Order Updated | orderId={} | newStatus=DISPATCHED | courier={} | tracking={}",
+                orderId,
+                request.getCourierName(),
+                request.getTrackingId()
+        );
+
+        // 5️⃣ Save
+        orderRepository.save(order);
+
+        log.info("🎉 DISPATCH COMPLETED SUCCESSFULLY | orderId={}", orderId);
+        return order;
+    }
+
+
+
 
 }

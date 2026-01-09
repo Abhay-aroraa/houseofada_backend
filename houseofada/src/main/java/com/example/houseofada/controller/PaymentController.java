@@ -58,6 +58,21 @@ public class PaymentController {
                     request.getRazorpayOrderId(),
                     request.getRazorpayPaymentId()
             );
+            // STEP 2️⃣ Fetch Order entity using razorpayOrderId
+            Order order = orderService
+                    .getOrderByRazorpayOrderId(request.getRazorpayOrderId())
+                    .orElseThrow(() -> new RuntimeException("Order not found after payment"));
+
+
+
+            // 🔥 Fetch exact paid amount from Razorpay
+            double paidAmount = paymentService
+                    .fetchPaidAmountFromRazorpay(request.getRazorpayPaymentId());
+
+            order.setPaidAmount(paidAmount);
+            orderService.save(order);
+
+
 
             log.info("🧾 Order created successfully with ID: {}", savedOrder.getId());
 

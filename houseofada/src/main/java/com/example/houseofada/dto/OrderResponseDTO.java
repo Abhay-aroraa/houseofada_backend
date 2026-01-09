@@ -1,5 +1,6 @@
 package com.example.houseofada.dto;
 
+import com.example.houseofada.model.OrderStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import java.time.LocalDateTime;
@@ -14,7 +15,7 @@ public class OrderResponseDTO {
     private String userEmail;                 // 👈 add this
     private AddressDTO shippingAddress;       // Customer address
     private Double totalAmount;
-    private String status;
+    private OrderStatus status;
     private String paymentId;
     private LocalDateTime createdAt;
     private List<OrderItemDTO> items;

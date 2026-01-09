@@ -1,11 +1,13 @@
 package com.example.houseofada.service;
 
+import com.example.houseofada.dto.ProductPageResponse;
 import com.example.houseofada.model.Product;
 import com.example.houseofada.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -33,55 +35,53 @@ public class ProductService {
 
     // ------------------------------------------------------------------------
     // PAGINATION + REDIS CACHE (JSON SAFE)
-    // ------------------------------------------------------------------------
-    public List<Product> getPaginatedProducts(int page, int limit, String sort) {
+    public ProductPageResponse getLatestProducts(int page) {
 
-        // 🔑 Cache key must include sorting otherwise wrong data will return!
-        String key = CACHE_PREFIX + page + ":limit:" + limit + ":sort:" + sort;
+        int limit = 20;
+        String key = CACHE_PREFIX + "latest:page:" + page;
 
         try {
-            // 1️⃣ Read from Redis cache
-            String cachedJson = redisTemplateObj.opsForValue().get(key);
-
-            if (cachedJson != null) {
-                log.info("⚡ Returning cached products for key: {}", key);
-                return objectMapper.readValue(
-                        cachedJson,
-                        objectMapper.getTypeFactory().constructCollectionType(List.class, Product.class)
-                );
+            // 1️⃣ Redis check
+            String cached = redisTemplateObj.opsForValue().get(key);
+            if (cached != null) {
+                log.info("⚡ Returning cached latest products, page {}", page);
+                return objectMapper.readValue(cached, ProductPageResponse.class);
             }
 
-            // 2️⃣ Create Pageable according to sorting
-            Pageable pageable;
+            // 2️⃣ Pageable
+            Pageable pageable = PageRequest.of(
+                    page,
+                    limit,
+                    Sort.by("createdAt").descending()
+            );
 
-            switch (sort) {
-                case "asc":
-                    pageable = PageRequest.of(page, limit, Sort.by("price").ascending());
-                    break;
+            // 3️⃣ DB fetch (IMPORTANT CHANGE)
+            Page<Product> pageResult =
+                    productRepository.findAll(pageable);
 
-                case "desc":
-                    pageable = PageRequest.of(page, limit, Sort.by("price").descending());
-                    break;
+            ProductPageResponse response =
+                    new ProductPageResponse(
+                            pageResult.getContent(),
+                            pageResult.hasNext()
+                    );
 
-                default:
-                    pageable = PageRequest.of(page, limit);
-            }
+            // 4️⃣ Cache FULL response
+            redisTemplateObj.opsForValue()
+                    .set(
+                            key,
+                            objectMapper.writeValueAsString(response),
+                            10,
+                            TimeUnit.MINUTES
+                    );
 
-            // 3️⃣ Fetch from DB
-            List<Product> products = productRepository.findAll(pageable).getContent();
-
-            // 4️⃣ Save to Redis cache
-            String json = objectMapper.writeValueAsString(products);
-            redisTemplateObj.opsForValue().set(key, json, 10, TimeUnit.MINUTES);
-
-            log.info("🟢 Saved sorted products to Redis with key: {}", key);
-            return products;
+            return response;
 
         } catch (Exception e) {
-            log.error("❌ Pagination Error: {}", e.getMessage());
-            throw new RuntimeException("Error fetching products", e);
+            throw new RuntimeException("Failed to fetch latest products", e);
         }
     }
+
+
 
     // GET ALL PRODUCTS
     public List<Product> getAllProducts() {

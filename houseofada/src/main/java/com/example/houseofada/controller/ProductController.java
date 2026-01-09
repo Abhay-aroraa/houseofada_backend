@@ -1,5 +1,6 @@
 package com.example.houseofada.controller;
 
+import com.example.houseofada.dto.ProductPageResponse;
 import com.example.houseofada.model.Product;
 import com.example.houseofada.model.ProductImage;
 import com.example.houseofada.repository.ProductImageRepository;
@@ -43,15 +44,13 @@ public class ProductController {
 
 
 
-    @GetMapping("/list")
-    public ResponseEntity<List<Product>> getAllProducts(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int limit,
-            @RequestParam(defaultValue = "none") String sort
+    @GetMapping("/latest")
+    public ProductPageResponse getLatestProducts(
+            @RequestParam int page
     ) {
-        List<Product> products = productService.getPaginatedProducts(page, limit, sort);
-        return ResponseEntity.ok(products);
+        return productService.getLatestProducts(page);
     }
+
 
 
 

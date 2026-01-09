@@ -24,12 +24,14 @@ public class Order {
 
     private Double totalAmount;
 
-    private String status;
 
 
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;
+
+    @Enumerated(EnumType.STRING)
+    private OrderStatus status;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
@@ -50,6 +52,15 @@ public class Order {
 
     private String paymentId;
     private String razorpayOrderId;
+    @Enumerated(EnumType.STRING)
+    private RefundStatus refundStatus;
+
+    private String refundId;
+    @Column(name = "paid_amount")
+    private Double paidAmount;
+    private String courierName;
+    private String trackingId;
+
 
 
 

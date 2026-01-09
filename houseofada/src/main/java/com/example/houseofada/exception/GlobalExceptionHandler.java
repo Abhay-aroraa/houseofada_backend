@@ -11,11 +11,24 @@ import java.util.Map;
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
-
-
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<?> userNotFound(UserNotFoundException ex) {
         return errorResponse(ex.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(OrderNotFoundException.class)
+    public ResponseEntity<?> orderNotFound(OrderNotFoundException ex) {
+        return errorResponse(ex.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(UnauthorizedOrderActionException.class)
+    public ResponseEntity<?> unauthorizedOrderAction(UnauthorizedOrderActionException ex) {
+        return errorResponse(ex.getMessage(), HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(OrderCancellationNotAllowedException.class)
+    public ResponseEntity<?> cancelNotAllowed(OrderCancellationNotAllowedException ex) {
+        return errorResponse(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)
