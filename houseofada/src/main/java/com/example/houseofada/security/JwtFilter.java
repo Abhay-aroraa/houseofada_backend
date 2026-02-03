@@ -48,7 +48,7 @@ public class JwtFilter extends OncePerRequestFilter {
             }
         }
 
-        // Only set authentication if not already set and token is valid
+
         if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
             Optional<User> userOptional = userRepository.findByEmail(email);

@@ -40,6 +40,9 @@ public class OrderService {
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
+    @Autowired
+    private  RefundService refundService;
+
 
     @Transactional
     @CacheEvict(value = "products", allEntries = true)
@@ -317,6 +320,35 @@ public class OrderService {
         return order;
     }
 
+    @Transactional
+    public Order cancelOrderByAdmin(Long orderId, String adminEmail) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
+
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new OrderCancellationNotAllowedException("Order already cancelled");
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+        order.setRefundStatus(RefundStatus.PENDING);
+
+        for (OrderItem item : order.getItems()) {
+            Product product = productRepository.findProductForUpdate(
+                    item.getProduct().getId()
+            );
+            product.setStock(product.getStock() + item.getQuantity());
+            productRepository.save(product);
+        }
+
+        orderRepository.save(order);
+        refundService.initiateRefund(order);
+
+        return order;
+    }
+
+
+
     public Order dispatchOrder(Long orderId, DispatchRequest request) {
 
         log.info("🚚 DISPATCH STARTED | orderId={}", orderId);
@@ -347,13 +379,13 @@ public class OrderService {
         );
 
         // 3️⃣ Validate status
-        if (order.getStatus() != OrderStatus.CONFIRMED) {
+        if (order.getStatus() != OrderStatus.IN_MAKING && order.getStatus() != OrderStatus.CONFIRMED) {
             log.error(
-                    "❌ INVALID STATUS | orderId={} | expected=CONFIRMED | actual={}",
+                    "❌ INVALID STATUS | orderId={} | expected=InMaking | actual={}",
                     orderId,
                     order.getStatus()
             );
-            throw new RuntimeException("Only CONFIRMED orders can be dispatched");
+            throw new UserNotFoundException("Only inMaking orders can be dispatched");
         }
 
         // 4️⃣ Update order
@@ -376,6 +408,55 @@ public class OrderService {
     }
 
 
+    public Order inMaking(Long orderId){
+          Order order = orderRepository.findById(orderId).orElseThrow(() -> {
+              log.error("❌ Order NOT FOUND | orderId={}", orderId);
+              return new OrderNotFoundException("Order not found");
+          });
+
+        if (order.getStatus() != OrderStatus.CONFIRMED) {
+            log.error(
+                    "❌ INVALID STATUS | orderId={} | expected=CONFIRMED | actual={}",
+                    orderId,
+                    order.getStatus()
+            );
+            throw new UserNotFoundException("Only CONFIRMED orders can be inMaking");
+        }
+
+        order.setStatus(OrderStatus.IN_MAKING);
+
+        orderRepository.save(order);
+
+        log.info(" in Making| orderId={}", orderId);
+        return order;
+    }
+
+
+    public Order orderDelivered(Long orderId) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> {
+                    log.error("❌ Order NOT FOUND | orderId={}", orderId);
+                    return new OrderNotFoundException("Order not found");
+                });
+
+        if (order.getStatus() != OrderStatus.DISPATCHED) {
+            log.error(
+                    "❌ INVALID ORDER STATUS | orderId={} | expected=DISPATCHED | actual={}",
+                    orderId,
+                    order.getStatus()
+            );
+            throw new UserNotFoundException("Only dispatched orders can be delivered");
+        }
+
+        order.setStatus(OrderStatus.DELIVERED);
+
+        Order savedOrder = orderRepository.save(order);
+
+        log.info("✅ ORDER DELIVERED | orderId={}", orderId);
+
+        return savedOrder;
+    }
 
 
 }

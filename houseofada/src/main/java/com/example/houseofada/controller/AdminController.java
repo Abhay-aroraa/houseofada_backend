@@ -6,7 +6,10 @@ import com.example.houseofada.service.OrderService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
 
 @Slf4j
 @RestController
@@ -29,5 +32,43 @@ public class AdminController {
 
         return ResponseEntity.ok(updatedOrder); // ✅ JSON
     }
+
+    @PutMapping("/{orderId}/inprocess")
+    public ResponseEntity<Order> inMaking(
+            @PathVariable Long orderId
+    ){
+        log.info("INMAKING  API HIT | orderId={}");
+        Order updateOrder = orderService.inMaking(orderId);
+        return ResponseEntity.ok(updateOrder);
+    }
+
+
+    @PutMapping("/{orderId}/delivered")
+     public  ResponseEntity<Order> orderDelivered(@PathVariable Long orderId){
+        log.info("Request for order delivery id is | orderId={}",orderId);
+        Order updateOrder = orderService.orderDelivered(orderId);
+        return ResponseEntity.ok(updateOrder);
+    }
+
+
+    @PutMapping("/{orderId}/cancel")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Order> cancelOrderByAdmin(
+            @PathVariable Long orderId,
+            Principal principal
+    ) {
+        log.info("ADMIN CANCEL ORDER | orderId={} | adminEmail={}",
+                orderId, principal.getName());
+
+        Order updatedOrder = orderService.cancelOrderByAdmin(
+                orderId,
+                principal.getName()
+        );
+
+        return ResponseEntity.ok(updatedOrder);
+    }
+
+
+
 
 }

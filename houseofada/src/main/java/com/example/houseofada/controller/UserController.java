@@ -8,6 +8,7 @@ import com.example.houseofada.security.JwtUtil;
 import com.example.houseofada.service.EmailService;
 import com.example.houseofada.service.OtpService;
 import com.example.houseofada.service.UserService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.auth.InvalidCredentialsException;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import java.util.Map;
 @Slf4j
 @RequestMapping("/auth")
 @CrossOrigin(origins = "*")
+
 public class UserController {
 
     private final UserService userService;
