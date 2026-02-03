@@ -27,4 +27,7 @@ public class User {
 
     @Column(nullable = false)
     private String role;
+
+    public void setEnabled(boolean b) {
+    }
 }
