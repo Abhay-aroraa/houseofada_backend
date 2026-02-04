@@ -1,21 +1,21 @@
+FROM eclipse-temurin:17-jdk-alpine
 
-
-# Use Java 17 (recommended for Spring Boot)
-FROM eclipse-murine:17-jdk-alpine
-
-# Set working directory
 WORKDIR /app
 
-# Copy pom.xml and download dependencies (cache layer)
+# Copy Maven wrapper and pom.xml first (for caching)
+COPY mvnw .
+COPY .mvn .mvn
 COPY pom.xml .
-RUN apk add --no-cache maven && mvn dependency:go-offline
 
-# Copy source code
-COPY src ./src
+RUN chmod +x mvnw
+RUN ./mvnw dependency:go-offline
 
-# Build the application
-RUN mvn clean package -DskipTests
+# Copy source
+COPY src src
 
-# Run the app
+# Build app
+RUN ./mvnw clean package -DskipTests
+
 EXPOSE 8080
+
 CMD ["java", "-jar", "target/*.jar"]
