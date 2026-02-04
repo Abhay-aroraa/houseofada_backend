@@ -12,6 +12,7 @@
 	<artifactId>houseofada</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>houseofada</name>
+
 	<description>Demo project for Spring Boot</description>
 	<url/>
 	<licenses>
@@ -180,5 +181,6 @@
 			</plugin>
 		</plugins>
 	</build>
+
 
 </project>
