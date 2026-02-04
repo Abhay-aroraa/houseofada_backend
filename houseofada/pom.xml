@@ -70,12 +70,6 @@
 
 
 
-		<dependency>
-			<groupId>redis.clients</groupId>
-			<artifactId>jedis</artifactId>
-		</dependency>
-
-
 		<!-- 2. JWT Core API -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
