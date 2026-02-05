@@ -28,4 +28,5 @@ public class Product {
     private LocalDateTime createdAt;
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProductImage> images;
+
 }
