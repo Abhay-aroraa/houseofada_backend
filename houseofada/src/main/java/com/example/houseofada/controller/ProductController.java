@@ -1,6 +1,7 @@
 package com.example.houseofada.controller;
 
 import com.example.houseofada.dto.ProductPageResponse;
+import com.example.houseofada.dto.ProductResponse;
 import com.example.houseofada.model.Product;
 import com.example.houseofada.model.ProductImage;
 import com.example.houseofada.repository.ProductImageRepository;
@@ -14,11 +15,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-
 
 @Slf4j
 @RestController
@@ -28,143 +26,112 @@ public class ProductController {
 
     private final ProductService productService;
     private final ImageUploadService imageUploadService;
-    private  final ProductRepository productRepository;
+    private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
 
-    public ProductController(ProductService productService, ImageUploadService imageUploadService, ProductRepository productRepository, ProductImageRepository productImageRepository) {
+    public ProductController(
+            ProductService productService,
+            ImageUploadService imageUploadService,
+            ProductRepository productRepository,
+            ProductImageRepository productImageRepository
+    ) {
         this.productService = productService;
         this.imageUploadService = imageUploadService;
         this.productRepository = productRepository;
         this.productImageRepository = productImageRepository;
     }
+
+    // CATEGORY
     @GetMapping("/category")
-    public List<Product> getByCategory(@RequestParam String category) {
-        return productRepository.findByCategoryIgnoreCase(category);
+    public List<ProductResponse> getByCategory(@RequestParam String category) {
+        return productRepository.findByCategoryIgnoreCase(category)
+                .stream()
+                .map(p -> new ProductResponse(
+                        p.getId(),
+                        p.getName(),
+                        p.getDescription(),
+                        p.getPrice(),
+                        p.getStock(),
+                        p.getCategory(),
+                        p.getImageUrl()
+                ))
+                .toList();
     }
 
-
-
+    // LATEST
     @GetMapping("/latest")
-    public ProductPageResponse getLatestProducts(
-            @RequestParam int page
-    ) {
+    public ProductPageResponse getLatestProducts(@RequestParam int page) {
         return productService.getLatestProducts(page);
     }
 
-
-
-
+    // BY ID
     @GetMapping("/id/{productId}")
-    public ResponseEntity<Product> getProductById(@PathVariable Long productId) {
-        log.info("Fetching product by id: {}", productId);
-        try {
-            Product product = productService.getProductById(productId);
-            return ResponseEntity.ok(product);
-        } catch (RuntimeException e) {
-            log.error("Product not found: {}", e.getMessage());
-            return ResponseEntity.status(404).body(null);
-        }
+    public ResponseEntity<ProductResponse> getProductById(@PathVariable Long productId) {
+        return ResponseEntity.ok(productService.getProductById(productId));
     }
 
-
-    // POST: Add a new product
+    // UPLOAD
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/upload")
     public Product uploadProduct(
-            @RequestParam("name") String name,
-            @RequestParam("description") String description,
-            @RequestParam("price") double price,
-            @RequestParam("stock") int stock,
-            @RequestParam("category") String category,
-            @RequestParam("mainImage") MultipartFile mainImage,
-            @RequestParam("images") List<MultipartFile> images
-    ) {
+            @RequestParam String name,
+            @RequestParam String description,
+            @RequestParam double price,
+            @RequestParam int stock,
+            @RequestParam String category,
+            @RequestParam MultipartFile mainImage,
+            @RequestParam List<MultipartFile> images
+    ) throws IOException {
 
-        log.info("Uploading new product with multiple images: {}", name);
+        String mainImageUrl = imageUploadService.uploadImage(mainImage);
 
-        try {
-            // Upload main image
-            String mainImageUrl = imageUploadService.uploadImage(mainImage);
+        Product product = new Product();
+        product.setName(name);
+        product.setDescription(description);
+        product.setPrice(price);
+        product.setStock(stock);
+        product.setCategory(category);
+        product.setImageUrl(mainImageUrl);
 
-            Product product = new Product();
-            product.setName(name);
-            product.setDescription(description);
-            product.setPrice(price);
-            product.setImageUrl(mainImageUrl);
-            product.setStock(stock);
-            product.setCategory(category);
+        Product savedProduct = productService.addProduct(product);
 
-            // Save product once
-            Product savedProduct = productService.addProduct(product);
-
-            // Upload gallery images in parallel
-            List<CompletableFuture<ProductImage>> futures = images.stream()
-                    .map(img -> CompletableFuture.supplyAsync(() -> {
-                        String url = null;
-                        try {
-                            url = imageUploadService.uploadImage(img);
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
+        List<ProductImage> gallery = images.stream()
+                .map(img -> {
+                    try {
                         return ProductImage.builder()
-                                .imageUrl(url)
+                                .imageUrl(imageUploadService.uploadImage(img))
                                 .product(savedProduct)
                                 .build();
-                    }))
-                    .toList();
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                })
+                .toList();
 
-            List<ProductImage> imageList = futures.stream()
-                    .map(CompletableFuture::join)
-                    .toList();
-
-            productImageRepository.saveAll(imageList);
-            savedProduct.setImages(imageList);
-
-            return savedProduct;
-
-        } catch (Exception e) {
-            log.error("Error uploading product: {}", e.getMessage());
-            throw new RuntimeException("Failed to upload product images");
-        }
+        productImageRepository.saveAll(gallery);
+        return savedProduct;
     }
 
-
+    // SEARCH
     @GetMapping("/search")
-    public ResponseEntity<?> searchProducts(@RequestParam String keyword) {
-        log.info("🔍 Received search request for keyword: {}", keyword);
-
-        try {
-            List<Product> products = productRepository.searchProducts(keyword);
-            log.info("✅ Found {} products matching keyword '{}'", products.size(), keyword);
-
-            if (products.isEmpty()) {
-                return ResponseEntity.ok("No products found for keyword: " + keyword);
-            }
-
-            return ResponseEntity.ok(products);
-        } catch (Exception e) {
-            log.error("❌ Error occurred while searching products with keyword '{}'", keyword, e);
-            return ResponseEntity.internalServerError().body("An error occurred while searching products.");
-        }
+    public ResponseEntity<List<ProductResponse>> searchProducts(@RequestParam String keyword) {
+        return ResponseEntity.ok(productService.searchProducts(keyword));
     }
 
-
-    // DELETE: Delete product by ID
+    // DELETE
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/id/{productId}")
     public void deleteProduct(@PathVariable Long productId) {
-        log.info("Request to delete product with ID: {}", productId);
         productService.deleteProductAndReferences(productId);
-        log.info("Product deleted successfully: {}", productId);
     }
 
-    // PUT: Update product by ID
+    // UPDATE
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/id/{productId}")
-    public Product updateProduct(@PathVariable Long productId, @RequestBody Product product) {
-        log.info("Request to update product with ID: {}", productId);
-        Product updatedProduct = productService.updateProduct(productId, product);
-        log.info("Product updated successfully: {}", updatedProduct.getId());
-        return updatedProduct;
+    public Product updateProduct(
+            @PathVariable Long productId,
+            @RequestBody Product product
+    ) {
+        return productService.updateProduct(productId, product);
     }
 }

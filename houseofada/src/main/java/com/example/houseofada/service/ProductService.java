@@ -1,18 +1,16 @@
 package com.example.houseofada.service;
 
 import com.example.houseofada.dto.ProductPageResponse;
+import com.example.houseofada.dto.ProductResponse;
 import com.example.houseofada.model.Product;
 import com.example.houseofada.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
+import org.springframework.data.domain.*;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -28,100 +26,96 @@ public class ProductService {
     private final OrderItemRepository orderItemRepository;
     private final ProductImageRepository productImageRepository;
 
-    private final RedisTemplate<String, String> redisTemplateObj; // ONLY THIS TEMPLATE
+    private final RedisTemplate<String, String> redisTemplateObj;
     private final ObjectMapper objectMapper;
 
     private static final String CACHE_PREFIX = "products:page:";
 
-    // ------------------------------------------------------------------------
-    // PAGINATION + REDIS CACHE (JSON SAFE)
+    // --------------------------------------------------------------------
+    // LATEST PRODUCTS (DTO + REDIS SAFE)
     public ProductPageResponse getLatestProducts(int page) {
 
         int limit = 20;
-        String key = CACHE_PREFIX + "latest:page:" + page;
+        String key = CACHE_PREFIX + "latest:" + page;
 
         try {
-            // 1️⃣ Redis check
             String cached = redisTemplateObj.opsForValue().get(key);
             if (cached != null) {
                 log.info("⚡ Returning cached latest products, page {}", page);
                 return objectMapper.readValue(cached, ProductPageResponse.class);
             }
 
-            // 2️⃣ Pageable
             Pageable pageable = PageRequest.of(
-                    page,
-                    limit,
-                    Sort.by("createdAt").descending()
+                    page, limit, Sort.by("createdAt").descending()
             );
 
-            // 3️⃣ DB fetch (IMPORTANT CHANGE)
-            Page<Product> pageResult =
-                    productRepository.findAll(pageable);
+            Page<Product> pageResult = productRepository.findAll(pageable);
+
+            List<ProductResponse> products = pageResult.getContent()
+                    .stream()
+                    .map(this::toResponse)
+                    .toList();
 
             ProductPageResponse response =
-                    new ProductPageResponse(
-                            pageResult.getContent(),
-                            pageResult.hasNext()
-                    );
+                    new ProductPageResponse(products, pageResult.hasNext());
 
-            // 4️⃣ Cache FULL response
-            redisTemplateObj.opsForValue()
-                    .set(
-                            key,
-                            objectMapper.writeValueAsString(response),
-                            10,
-                            TimeUnit.MINUTES
-                    );
+            redisTemplateObj.opsForValue().set(
+                    key,
+                    objectMapper.writeValueAsString(response),
+                    10,
+                    TimeUnit.MINUTES
+            );
 
             return response;
 
         } catch (Exception e) {
-            throw new RuntimeException("Failed to fetch latest products", e);
+            log.error("❌ Failed to fetch latest products", e);
+            throw new RuntimeException("Failed to fetch latest products");
         }
     }
 
-
-
-    // GET ALL PRODUCTS
-    public List<Product> getAllProducts() {
-        return productRepository.findAll();
-    }
-
-    // GET BY ID
-    public Product getProductById(Long productId) {
+    // --------------------------------------------------------------------
+    // GET BY ID (DTO + REDIS SAFE)
+    public ProductResponse getProductById(Long productId) {
 
         String key = "product:id:" + productId;
 
         try {
-            String cachedJson = redisTemplateObj.opsForValue().get(key);
-
-            if (cachedJson != null) {
-                return objectMapper.readValue(cachedJson, Product.class);
+            String cached = redisTemplateObj.opsForValue().get(key);
+            if (cached != null) {
+                return objectMapper.readValue(cached, ProductResponse.class);
             }
 
             Product product = productRepository.findById(productId)
                     .orElseThrow(() -> new RuntimeException("Product not found"));
 
+            ProductResponse response = toResponse(product);
+
             redisTemplateObj.opsForValue().set(
                     key,
-                    objectMapper.writeValueAsString(product),
+                    objectMapper.writeValueAsString(response),
                     10,
                     TimeUnit.MINUTES
             );
 
-            return product;
+            return response;
 
         } catch (Exception e) {
-            throw new RuntimeException("Error fetching product", e);
+            log.error("❌ Error fetching product {}", productId, e);
+            throw new RuntimeException("Error fetching product");
         }
     }
 
-    // SEARCH
-    public List<Product> searchProducts(String keyword) {
-        return productRepository.searchProducts(keyword);
+    // --------------------------------------------------------------------
+    // SEARCH (DTO SAFE)
+    public List<ProductResponse> searchProducts(String keyword) {
+        return productRepository.searchProducts(keyword)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
+    // --------------------------------------------------------------------
     // ADD
     public Product addProduct(Product product) {
         Product saved = productRepository.save(product);
@@ -129,6 +123,7 @@ public class ProductService {
         return saved;
     }
 
+    // --------------------------------------------------------------------
     // UPDATE
     public Product updateProduct(Long id, Product updatedProduct) {
 
@@ -140,12 +135,14 @@ public class ProductService {
         existing.setPrice(updatedProduct.getPrice());
         existing.setStock(updatedProduct.getStock());
         existing.setImageUrl(updatedProduct.getImageUrl());
+        existing.setCategory(updatedProduct.getCategory());
 
         Product saved = productRepository.save(existing);
         clearPaginatedCache();
         return saved;
     }
 
+    // --------------------------------------------------------------------
     // DELETE PRODUCT + REFERENCES
     @Transactional
     public void deleteProductAndReferences(Long productId) {
@@ -158,15 +155,27 @@ public class ProductService {
         orderItemRepository.deleteByProductId(productId);
 
         productRepository.deleteById(productId);
-
         clearPaginatedCache();
     }
 
-    // CLEAR PAGINATION CACHE
+    // --------------------------------------------------------------------
+    // CACHE CLEAR (SAFE)
     private void clearPaginatedCache() {
         log.info("Clearing pagination cache...");
-        for (String key : redisTemplateObj.keys(CACHE_PREFIX + "*")) {
-            redisTemplateObj.delete(key);
-        }
+        redisTemplateObj.delete(redisTemplateObj.keys(CACHE_PREFIX + "*"));
+    }
+
+    // --------------------------------------------------------------------
+    // ENTITY → DTO
+    private ProductResponse toResponse(Product p) {
+        return new ProductResponse(
+                p.getId(),
+                p.getName(),
+                p.getDescription(),
+                p.getPrice(),
+                p.getStock(),
+                p.getCategory(),
+                p.getImageUrl()
+        );
     }
 }
