@@ -80,19 +80,12 @@ public class OrderController {
     }
 
     @GetMapping("/admin/all")
-    public ResponseEntity<?> getAllOrdersForAdmin(@RequestHeader("Authorization") String token) {
-        try {
-            String role = jwtUtil.extractRole(token.substring(7));
-            if (!role.equals("ADMIN")) {
-                return ResponseEntity.status(403).body("Access denied");
-            }
-
-            List<AdminOrderDTO> orders = orderService.getAllOrdersForAdmin();
-            return ResponseEntity.ok(orders);
-        } catch (Exception e) {
-            return ResponseEntity.status(401).body("Unauthorized or invalid token");
-        }
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getAllOrdersForAdmin() {
+        List<AdminOrderDTO> orders = orderService.getAllOrdersForAdmin();
+        return ResponseEntity.ok(orders);
     }
+
 
     // Get specific order by ID
     @GetMapping("/{id}")
