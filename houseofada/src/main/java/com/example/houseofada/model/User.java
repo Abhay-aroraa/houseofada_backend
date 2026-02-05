@@ -24,10 +24,10 @@ public class User {
     @Column(nullable = false)
     private String password;
     // store hashed password
-
     @Column(nullable = false)
     private String role;
 
-    public void setEnabled(boolean b) {
-    }
+    // ✅ REQUIRED for Spring Security
+    @Column(nullable = false)
+    private boolean enabled;
 }
