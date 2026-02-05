@@ -10,8 +10,6 @@ import com.example.houseofada.repository.OrderItemRepository;
 import com.example.houseofada.repository.OrderRepository;
 import com.example.houseofada.repository.ProductRepository;
 import com.example.houseofada.repository.UserRepository;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.extern.slf4j.Slf4j;

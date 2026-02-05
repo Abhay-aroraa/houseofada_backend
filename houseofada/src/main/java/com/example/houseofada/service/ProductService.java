@@ -4,16 +4,13 @@ import com.example.houseofada.dto.ProductPageResponse;
 import com.example.houseofada.dto.ProductResponse;
 import com.example.houseofada.model.Product;
 import com.example.houseofada.repository.*;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.*;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
@@ -26,88 +23,40 @@ public class ProductService {
     private final OrderItemRepository orderItemRepository;
     private final ProductImageRepository productImageRepository;
 
-    private final RedisTemplate<String, String> redisTemplateObj;
-    private final ObjectMapper objectMapper;
-
-    private static final String CACHE_PREFIX = "products:page:";
-
     // --------------------------------------------------------------------
-    // LATEST PRODUCTS (DTO + REDIS SAFE)
+    // LATEST PRODUCTS (DB ONLY, DTO SAFE)
     public ProductPageResponse getLatestProducts(int page) {
 
         int limit = 20;
-        String key = CACHE_PREFIX + "latest:" + page;
 
-        try {
-            String cached = redisTemplateObj.opsForValue().get(key);
-            if (cached != null) {
-                log.info("⚡ Returning cached latest products, page {}", page);
-                return objectMapper.readValue(cached, ProductPageResponse.class);
-            }
+        Pageable pageable = PageRequest.of(
+                page, limit, Sort.by("createdAt").descending()
+        );
 
-            Pageable pageable = PageRequest.of(
-                    page, limit, Sort.by("createdAt").descending()
-            );
+        Page<Product> pageResult = productRepository.findAll(pageable);
 
-            Page<Product> pageResult = productRepository.findAll(pageable);
+        List<ProductResponse> products = pageResult.getContent()
+                .stream()
+                .map(this::toResponse)
+                .toList();
 
-            List<ProductResponse> products = pageResult.getContent()
-                    .stream()
-                    .map(this::toResponse)
-                    .toList();
+        log.info("Fetched {} latest products (page {})", products.size(), page);
 
-            ProductPageResponse response =
-                    new ProductPageResponse(products, pageResult.hasNext());
-
-            redisTemplateObj.opsForValue().set(
-                    key,
-                    objectMapper.writeValueAsString(response),
-                    10,
-                    TimeUnit.MINUTES
-            );
-
-            return response;
-
-        } catch (Exception e) {
-            log.error("❌ Failed to fetch latest products", e);
-            throw new RuntimeException("Failed to fetch latest products");
-        }
+        return new ProductPageResponse(products, pageResult.hasNext());
     }
 
     // --------------------------------------------------------------------
-    // GET BY ID (DTO + REDIS SAFE)
+    // GET BY ID (DB ONLY)
     public ProductResponse getProductById(Long productId) {
 
-        String key = "product:id:" + productId;
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        try {
-            String cached = redisTemplateObj.opsForValue().get(key);
-            if (cached != null) {
-                return objectMapper.readValue(cached, ProductResponse.class);
-            }
-
-            Product product = productRepository.findById(productId)
-                    .orElseThrow(() -> new RuntimeException("Product not found"));
-
-            ProductResponse response = toResponse(product);
-
-            redisTemplateObj.opsForValue().set(
-                    key,
-                    objectMapper.writeValueAsString(response),
-                    10,
-                    TimeUnit.MINUTES
-            );
-
-            return response;
-
-        } catch (Exception e) {
-            log.error("❌ Error fetching product {}", productId, e);
-            throw new RuntimeException("Error fetching product");
-        }
+        return toResponse(product);
     }
 
     // --------------------------------------------------------------------
-    // SEARCH (DTO SAFE)
+    // SEARCH
     public List<ProductResponse> searchProducts(String keyword) {
         return productRepository.searchProducts(keyword)
                 .stream()
@@ -118,9 +67,7 @@ public class ProductService {
     // --------------------------------------------------------------------
     // ADD
     public Product addProduct(Product product) {
-        Product saved = productRepository.save(product);
-        clearPaginatedCache();
-        return saved;
+        return productRepository.save(product);
     }
 
     // --------------------------------------------------------------------
@@ -137,9 +84,7 @@ public class ProductService {
         existing.setImageUrl(updatedProduct.getImageUrl());
         existing.setCategory(updatedProduct.getCategory());
 
-        Product saved = productRepository.save(existing);
-        clearPaginatedCache();
-        return saved;
+        return productRepository.save(existing);
     }
 
     // --------------------------------------------------------------------
@@ -155,14 +100,6 @@ public class ProductService {
         orderItemRepository.deleteByProductId(productId);
 
         productRepository.deleteById(productId);
-        clearPaginatedCache();
-    }
-
-    // --------------------------------------------------------------------
-    // CACHE CLEAR (SAFE)
-    private void clearPaginatedCache() {
-        log.info("Clearing pagination cache...");
-        redisTemplateObj.delete(redisTemplateObj.keys(CACHE_PREFIX + "*"));
     }
 
     // --------------------------------------------------------------------
