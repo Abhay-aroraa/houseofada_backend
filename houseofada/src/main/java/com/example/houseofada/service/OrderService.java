@@ -37,15 +37,13 @@ public class OrderService {
     private OrderItemRepository orderItemRepository;
     @Autowired
     private UserRepository userRepository;
-    @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
+
 
     @Autowired
     private  RefundService refundService;
 
 
     @Transactional
-    @CacheEvict(value = "products", allEntries = true)
     public OrderResponseDTO createOrderAfterPayment(
             CreateOrderRequest request,
             String razorpayOrderId,
@@ -121,14 +119,6 @@ public class OrderService {
             productRepository.save(product);
 
 
-
-                redisTemplate.delete("product:" + product.getId());
-
-                Set<String> keys = redisTemplate.keys("products:*");
-                if (keys != null && !keys.isEmpty()) {
-                    redisTemplate.delete(keys);
-                    log.info("Redis LIST cache cleared: {}", keys);
-                }
 
 
 
@@ -252,17 +242,23 @@ public class OrderService {
     }
 
 
-    public List<Order> getMyOrders(String email) {
+    public List<MyOrderDTO> getMyOrders(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        log.info("Fetching orders for user: {}", email);
-        if (user.getRole().equals("ADMIN")) {
-            log.info("Admin fetching all orders");
-            return orderRepository.findAll();
-        } else {
-            log.info("User fetching own orders: {}", email);
-            return orderRepository.findByUser(user);
-        }
+
+        List<Order> orders = user.getRole().equals("ADMIN")
+                ? orderRepository.findAll()
+                : orderRepository.findByUser(user);
+
+        return orders.stream()
+                .map(o -> new MyOrderDTO(
+                        o.getId(),
+                        o.getOrderCode(),
+                        o.getTotalAmount(),
+                        o.getStatus().name(),
+                        o.getCreatedAt().toString()
+                ))
+                .toList();
     }
 
 

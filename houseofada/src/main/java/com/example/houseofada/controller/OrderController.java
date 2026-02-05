@@ -1,6 +1,7 @@
 package com.example.houseofada.controller;
 
 import com.example.houseofada.dto.AdminOrderDTO;
+import com.example.houseofada.dto.MyOrderDTO;
 import com.example.houseofada.model.Order;
 import com.example.houseofada.repository.OrderRepository;
 import com.example.houseofada.security.JwtUtil;
@@ -53,14 +54,20 @@ public class OrderController {
     public ResponseEntity<?> getMyOrders(@RequestHeader("Authorization") String token) {
         try {
             String email = jwtUtil.extractEmail(token.substring(7));
-            List<Order> orders = orderService.getMyOrders(email);
+
+            List<MyOrderDTO> orders = orderService.getMyOrders(email);
+
             log.info("Fetched {} orders for {}", orders.size(), email);
+
             return ResponseEntity.ok(orders);
+
         } catch (Exception e) {
-            log.error("Error fetching user orders: {}", e.getMessage());
-            return ResponseEntity.status(401).body("Unauthorized or invalid token");
+            log.error("Error fetching user orders", e);
+            return ResponseEntity.status(401)
+                    .body("Unauthorized or invalid token");
         }
     }
+
     @GetMapping("/order-code")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getByOrderCode(@RequestParam String code) {

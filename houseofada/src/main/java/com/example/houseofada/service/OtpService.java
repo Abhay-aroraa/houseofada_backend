@@ -1,49 +1,68 @@
 package com.example.houseofada.service;
 
+import com.example.houseofada.model.OtpVerification;
 import com.example.houseofada.model.User;
-import com.example.houseofada.repository.UserRepository;
+import com.example.houseofada.repository.OtpVerificationRepository;
 import com.example.houseofada.security.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
-import java.util.Optional;
+import java.time.LocalDateTime;
 import java.util.Random;
 
 @Slf4j
 @Service
 public class OtpService {
 
-    private final RedisTemplate<String, String> redisTemplate;
+    private final OtpVerificationRepository otpRepository;
     private final JwtUtil jwtUtil;
 
-    public OtpService(RedisTemplate<String, String> redisTemplate,
-                      JwtUtil jwtUtil,
-                      UserRepository userRepository) {
-        this.redisTemplate = redisTemplate;
+    public OtpService(OtpVerificationRepository otpRepository,
+                      JwtUtil jwtUtil) {
+        this.otpRepository = otpRepository;
         this.jwtUtil = jwtUtil;
     }
 
-    // ✅ Generate a new OTP and store it in Redis for 5 minutes
+    // --------------------------------------------------
+    // Generate OTP (valid for 5 minutes)
+    // --------------------------------------------------
     public String generateOtp(String email) {
+
         String otp = String.valueOf(100000 + new Random().nextInt(900000));
-        redisTemplate.opsForValue().set("OTP:" + email, otp, Duration.ofMinutes(5));
+
+        // remove old OTP if exists
+        otpRepository.deleteByEmail(email);
+
+        OtpVerification entity = new OtpVerification();
+        entity.setEmail(email);
+        entity.setOtp(otp);
+        entity.setExpiresAt(LocalDateTime.now().plusMinutes(5));
+
+        otpRepository.save(entity);
+
+        log.info("OTP generated for {}", email);
         return otp;
     }
 
-    // ✅ Verify OTP validity
+    // --------------------------------------------------
+    // Verify OTP
+    // --------------------------------------------------
     public boolean isOtpValid(String email, String otp) {
-        String storedOtp = redisTemplate.opsForValue().get("OTP:" + email);
 
-        if (storedOtp != null && storedOtp.equals(otp)) {
-            redisTemplate.delete("OTP:" + email); // remove after success
-            return true;
-        }
-        return false;
+        return otpRepository.findByEmail(email)
+                .filter(e -> e.getExpiresAt().isAfter(LocalDateTime.now()))
+                .filter(e -> e.getOtp().equals(otp))
+                .map(e -> {
+                    otpRepository.deleteByEmail(email);
+                    log.info("OTP verified successfully for {}", email);
+                    return true;
+                })
+                .orElse(false);
     }
 
-    // ✅ Generate JWT token for a newly registered user
+    // --------------------------------------------------
+    // Generate JWT
+    // --------------------------------------------------
     public String generateTokenForUser(User user) {
         return jwtUtil.generateToken(user.getEmail(), user.getRole());
     }
