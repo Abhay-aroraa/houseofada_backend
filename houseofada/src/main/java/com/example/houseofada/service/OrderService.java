@@ -212,6 +212,7 @@ public class OrderService {
 
 
 
+    @Transactional
     public List<AdminOrderDTO> getAllOrdersForAdmin() {
         List<Order> orders = orderRepository.findAll();
 
