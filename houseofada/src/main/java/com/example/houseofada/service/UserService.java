@@ -5,6 +5,7 @@ import com.example.houseofada.exception.UserNotFoundException;
 import com.example.houseofada.model.AuthRequest;
 import com.example.houseofada.model.Product;
 import com.example.houseofada.model.User;
+import com.example.houseofada.repository.AddressRepository;
 import com.example.houseofada.repository.UserRepository;
 import com.example.houseofada.security.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -24,11 +25,13 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final AddressRepository addressRepository;
 
     // Constructor injection
-    public UserService(UserRepository userRepository, JwtUtil jwtUtil) {
+    public UserService(UserRepository userRepository, JwtUtil jwtUtil, AddressRepository addressRepository) {
         this.userRepository = userRepository;
         this.jwtUtil = jwtUtil;
+        this.addressRepository = addressRepository;
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
@@ -40,9 +43,11 @@ public class UserService {
     }
 
     public void deleteUserById(Long id) {
+
         if (!userRepository.existsById(id)) {
             throw new RuntimeException("user not found with id: " + id);
         }
+        addressRepository.deleteByUserId(id);;
         userRepository.deleteById(id);
     }
 
