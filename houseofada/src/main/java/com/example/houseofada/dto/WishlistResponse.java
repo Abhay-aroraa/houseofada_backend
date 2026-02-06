@@ -4,5 +4,7 @@ public record WishlistResponse(
         Long wishlistId,
         Long productId,
         String productName,
-        String imageUrl, Double price
+        String description,
+        String imageUrl,
+        Double price
 ) {}

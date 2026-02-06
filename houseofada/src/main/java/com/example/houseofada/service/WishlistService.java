@@ -77,6 +77,7 @@ public class WishlistService {
                         w.getProduct().getId(),
                         w.getProduct().getName(),
                         w.getProduct().getImageUrl(),
+                        w.getProduct().getDescription(),
                         w.getProduct().getPrice()
                 ))
                 .toList();

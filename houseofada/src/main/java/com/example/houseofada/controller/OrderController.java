@@ -68,7 +68,7 @@ public class OrderController {
         }
     }
 
-    @GetMapping("/order-code")
+    @GetMapping("admin/order-code")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getByOrderCode(@RequestParam String code) {
         List<Order> orders = orderRepository.findByOrderCode(code);
@@ -102,7 +102,9 @@ public class OrderController {
             return ResponseEntity.status(401).body("Unauthorized or invalid token");
         }
     }
+
     @GetMapping("/invoice/{orderId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> downloadInvoice(@PathVariable Long orderId) {
 
         log.info("📄 Invoice API HIT — Order ID: {}", orderId);
@@ -145,6 +147,7 @@ public class OrderController {
 
 
     @PutMapping("/{orderId}/cancel")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> cancelOrder(
             @PathVariable Long orderId,
             Principal principal
