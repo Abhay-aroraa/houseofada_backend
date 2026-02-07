@@ -261,7 +261,7 @@ public class OrderService {
     }
 
     @Transactional
-    public Optional<MyOrderDTO> getOrderByIdForAdmin(Long id) {
+    public Optional<AdminOrderDTO> getOrderByIdForAdmin(Long id) {
 
         Optional<Order> orderOpt = orderRepository.findById(id);
 
@@ -271,13 +271,26 @@ public class OrderService {
 
         Order order = orderOpt.get();
 
-        MyOrderDTO dto = new MyOrderDTO(
-                order.getId(),
-                order.getOrderCode(),
-                order.getTotalAmount(),
-                order.getStatus().name(),
-                order.getCreatedAt().toString()
-        );
+        List<AdminOrderDTO.OrderItemDTO> items =
+                order.getItems().stream()
+                        .map(item -> AdminOrderDTO.OrderItemDTO.builder()
+                                .productName(item.getProduct().getName())
+                                .imageUrl(item.getProduct().getImageUrl())
+                                .quantity(item.getQuantity())
+                                .price(item.getPrice())
+                                .build())
+                        .toList();
+
+        AdminOrderDTO dto = AdminOrderDTO.builder()
+                .id(order.getId())
+                .totalAmount(order.getTotalAmount())
+                .status(order.getStatus().name())
+                .paymentId(order.getPaymentId())
+                .createdAt(order.getCreatedAt())
+                .userName(order.getUser().getName())
+                .userEmail(order.getUser().getEmail())
+                .items(items)
+                .build();
 
         return Optional.of(dto);
     }

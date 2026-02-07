@@ -90,14 +90,15 @@ public class OrderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getOrderByIdForAdmin(@PathVariable Long id) {
 
-        Optional<MyOrderDTO> orderOpt = orderService.getOrderByIdForAdmin(id);
+        Optional<AdminOrderDTO> orderOpt =
+                orderService.getOrderByIdForAdmin(id);
 
         if (orderOpt.isPresent()) {
             return ResponseEntity.ok(orderOpt.get());
-        } else {
-            return ResponseEntity.status(404)
-                    .body("Order not found");
         }
+
+        return ResponseEntity.status(404)
+                .body("Order not found");
     }
 
 
