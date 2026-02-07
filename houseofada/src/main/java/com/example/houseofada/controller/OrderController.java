@@ -86,30 +86,22 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
+    @GetMapping("/admin/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getOrderByIdForAdmin(@PathVariable Long id) {
 
-    @GetMapping("/{id}")
-    public ResponseEntity<?> getOrderById(
-            @RequestHeader("Authorization") String token,
-            @PathVariable Long id) {
+        Optional<MyOrderDTO> orderOpt = orderService.getOrderByIdForAdmin(id);
 
-        try {
-            String email = jwtUtil.extractEmail(token.substring(7));
-
-            Optional<MyOrderDTO> orderOpt = orderService.getOrderById(id, email);
-
-            if (orderOpt.isPresent()) {
-                return ResponseEntity.ok(orderOpt.get()); // ResponseEntity<MyOrderDTO>
-            } else {
-                return ResponseEntity.status(404)
-                        .body("Order not found or access denied"); // ResponseEntity<String>
-            }
-
-        } catch (Exception e) {
-            log.error("Error fetching order details", e);
-            return ResponseEntity.status(401)
-                    .body("Unauthorized or invalid token");
+        if (orderOpt.isPresent()) {
+            return ResponseEntity.ok(orderOpt.get());
+        } else {
+            return ResponseEntity.status(404)
+                    .body("Order not found");
         }
     }
+
+
+
 
 
 

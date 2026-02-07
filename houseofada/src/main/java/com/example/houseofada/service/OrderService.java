@@ -261,10 +261,7 @@ public class OrderService {
     }
 
     @Transactional
-    public Optional<MyOrderDTO> getOrderById(Long id, String email) {
-
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public Optional<MyOrderDTO> getOrderByIdForAdmin(Long id) {
 
         Optional<Order> orderOpt = orderRepository.findById(id);
 
@@ -273,11 +270,6 @@ public class OrderService {
         }
 
         Order order = orderOpt.get();
-
-        // security check
-        if (!order.getUser().getEmail().equals(email)) {
-            return Optional.empty();
-        }
 
         MyOrderDTO dto = new MyOrderDTO(
                 order.getId(),
@@ -289,6 +281,8 @@ public class OrderService {
 
         return Optional.of(dto);
     }
+
+
 
 
     public Optional<Order> getById(Long id) {
