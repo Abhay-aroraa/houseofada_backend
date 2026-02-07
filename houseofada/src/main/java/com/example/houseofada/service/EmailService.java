@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -14,6 +15,7 @@ public class EmailService {
     private final JavaMailSender mailSender;
 
 
+    @Async
     public void sendOtpEmail(String to, String otp) {
         try {
             log.info("Sending OTP email to: {}", to);
@@ -27,6 +29,7 @@ public class EmailService {
             log.error("Failed to send OTP email to: {}", to, e);
         }
     }
+    @Async
     public void sendForgotPasswordOtp(String to, String otp, String s) {
         try {
             log.info("Sending forgot-password OTP email to: {}", to);
