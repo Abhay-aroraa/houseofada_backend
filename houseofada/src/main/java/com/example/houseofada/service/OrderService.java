@@ -260,7 +260,7 @@ public class OrderService {
                 .toList();
     }
 
-
+    @Transactional
     public Optional<Order> getOrderById(Long id, String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
