@@ -87,21 +87,32 @@ public class OrderController {
     }
 
 
-    // Get specific order by ID
     @GetMapping("/{id}")
-    public ResponseEntity<?> getOrderById(@RequestHeader("Authorization") String token,
-                                          @PathVariable Long id) {
+    public ResponseEntity<?> getOrderById(
+            @RequestHeader("Authorization") String token,
+            @PathVariable Long id) {
+
         try {
             String email = jwtUtil.extractEmail(token.substring(7));
-            return orderService.getOrderById(id, email)
-                    .<ResponseEntity<?>>map(ResponseEntity::ok)
-                    .orElseGet(() -> ResponseEntity.status(404)
-                            .body("Order not found or access denied"));
+
+            Optional<MyOrderDTO> orderOpt = orderService.getOrderById(id, email);
+
+            if (orderOpt.isPresent()) {
+                return ResponseEntity.ok(orderOpt.get()); // ResponseEntity<MyOrderDTO>
+            } else {
+                return ResponseEntity.status(404)
+                        .body("Order not found or access denied"); // ResponseEntity<String>
+            }
+
         } catch (Exception e) {
-            log.error("Error fetching order details: {}", e.getMessage());
-            return ResponseEntity.status(401).body("Unauthorized or invalid token");
+            log.error("Error fetching order details", e);
+            return ResponseEntity.status(401)
+                    .body("Unauthorized or invalid token");
         }
     }
+
+
+
 
     @GetMapping("/invoice/{orderId}")
     @PreAuthorize("isAuthenticated()")

@@ -261,16 +261,35 @@ public class OrderService {
     }
 
     @Transactional
-    public Optional<Order> getOrderById(Long id, String email) {
+    public Optional<MyOrderDTO> getOrderById(Long id, String email) {
+
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Optional<Order> order = orderRepository.findById(id);
-        if (order.isPresent()) {
-            return order;
+
+        Optional<Order> orderOpt = orderRepository.findById(id);
+
+        if (orderOpt.isEmpty()) {
+            return Optional.empty();
         }
-        log.warn("Unauthorized access for order {} by {}", id, email);
-        return Optional.empty();
+
+        Order order = orderOpt.get();
+
+        // security check
+        if (!order.getUser().getEmail().equals(email)) {
+            return Optional.empty();
+        }
+
+        MyOrderDTO dto = new MyOrderDTO(
+                order.getId(),
+                order.getOrderCode(),
+                order.getTotalAmount(),
+                order.getStatus().name(),
+                order.getCreatedAt().toString()
+        );
+
+        return Optional.of(dto);
     }
+
 
     public Optional<Order> getById(Long id) {
         return orderRepository.findById(id);
