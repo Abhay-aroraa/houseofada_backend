@@ -20,7 +20,7 @@ public class AdminOrderDTO {
 
     private String userName;
     private String userEmail;
-
+    private ShippingAddressDTO shippingAddress;
     private List<OrderItemDTO> items;
 
     @Getter
