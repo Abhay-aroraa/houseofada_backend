@@ -246,9 +246,8 @@ public class OrderService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        List<Order> orders = user.getRole().equals("ADMIN")
-                ? orderRepository.findAll()
-                : orderRepository.findByUser(user);
+        // ONLY USER ORDERS
+        List<Order> orders = orderRepository.findByUser(user);
 
         return orders.stream()
                 .map(order -> new MyOrderDTO(
@@ -288,7 +287,9 @@ public class OrderService {
 
                 ))
                 .toList();
+
     }
+
 
 
     @Transactional
