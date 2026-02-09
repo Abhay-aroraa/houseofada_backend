@@ -53,15 +53,21 @@ public class OrderController {
     @GetMapping("/myorders")
     public ResponseEntity<?> getMyOrders(@RequestHeader("Authorization") String token) {
         try {
+
             String email = jwtUtil.extractEmail(token.substring(7));
-            List<Order> orders = orderService.getMyOrders(email);
-            log.info("Fetched {} orders for {}", orders.size(), email);
+
+            List<MyOrderDTO> orders = orderService.getMyOrders(email);
+
             return ResponseEntity.ok(orders);
+
         } catch (Exception e) {
-            log.error("Error fetching user orders: {}", e.getMessage());
-            return ResponseEntity.status(401).body("Unauthorized or invalid token");
+
+            e.printStackTrace();
+
+            return ResponseEntity.status(500).body(e.getMessage());
         }
     }
+
 
 
 

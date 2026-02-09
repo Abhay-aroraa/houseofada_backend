@@ -37,7 +37,7 @@ public class Order {
     @JsonManagedReference
     private List<OrderItem> items = new ArrayList<>();
 
-    @ManyToOne(cascade = CascadeType.ALL) // or OneToOne if one order has one address
+    @ManyToOne(fetch = FetchType.LAZY)// or OneToOne if one order has one address
     @JoinColumn(name = "address_id")
     private Address shippingAddress;
 

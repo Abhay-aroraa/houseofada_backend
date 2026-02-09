@@ -1,24 +1,36 @@
 package com.example.houseofada.dto;
 
+import com.example.houseofada.model.OrderStatus;
+import com.example.houseofada.model.RefundStatus;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
 import java.util.List;
 
-public record MyOrderDTO(
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class MyOrderDTO {
 
-        Long id,
-        String orderCode,
-        double totalAmount,
-        String status,
-        String createdAt,
+    private Long id;
+    private Double totalAmount;
+    private OrderStatus status;
+    private LocalDateTime createdAt;
+    private String orderCode;
 
-        String paymentId,
+    private String paymentId;
+    private Double paidAmount;
 
-        String refundStatus,
-        String refundId,
-        Double paidAmount,
+    private RefundStatus refundStatus;
+    private String refundId;
 
-        String courierName,
-        String trackingId,
+    private String courierName;
+    private String trackingId;
 
-        List<OrderItemDTO> items
+    private List<OrderItemDTO> items;
+}
 
-) {}

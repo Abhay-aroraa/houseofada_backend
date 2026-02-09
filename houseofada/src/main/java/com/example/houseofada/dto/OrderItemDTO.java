@@ -1,17 +1,22 @@
 package com.example.houseofada.dto;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
+@Builder
+@NoArgsConstructor
 @AllArgsConstructor
 public class OrderItemDTO {
-    private Long id; // order item id
+
+    private Long id;
     private String productName;
     private String productDescription;
     private String productImageUrl;
     private Double productPrice;
-    private Integer quantity; // quantity ordered
+    private Integer quantity;
     private Double price;
-    private String size;// price per unit at ordering
+    private String size;
 }

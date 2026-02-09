@@ -28,7 +28,7 @@ public class ForgotPasswordService {
     // --------------------------------------------------
     // STEP 1: Send OTP
     // --------------------------------------------------
-    @Async
+
     @Transactional
     public void sendForgotOtp(String email) {
 
@@ -38,19 +38,23 @@ public class ForgotPasswordService {
 
         String otp = String.valueOf(100000 + new Random().nextInt(900000));
 
-        // Delete old OTP if exists
-        otpRepository.deleteByEmail(email);
+        // ✅ find existing OTP or create new
+        ForgotPasswordOtp entity =
+                otpRepository.findByEmail(email)
+                        .orElse(new ForgotPasswordOtp());
 
-        ForgotPasswordOtp entity = new ForgotPasswordOtp();
         entity.setEmail(email);
         entity.setOtp(otp);
         entity.setExpiresAt(LocalDateTime.now().plusMinutes(5));
 
         otpRepository.save(entity);
 
+        // async email sending
         emailService.sendForgotPasswordOtp(email, otp, null);
+
         log.info("Forgot password OTP sent to {}", email);
     }
+
 
     // --------------------------------------------------
     // STEP 2: Verify OTP

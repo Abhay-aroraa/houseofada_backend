@@ -6,6 +6,7 @@ import com.example.houseofada.repository.OtpVerificationRepository;
 import com.example.houseofada.security.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Random;
@@ -23,17 +24,15 @@ public class OtpService {
         this.jwtUtil = jwtUtil;
     }
 
-    // --------------------------------------------------
-    // Generate OTP (valid for 5 minutes)
-    // --------------------------------------------------
+    @Transactional
     public String generateOtp(String email) {
 
         String otp = String.valueOf(100000 + new Random().nextInt(900000));
 
-        // remove old OTP if exists
-        otpRepository.deleteByEmail(email);
+        OtpVerification entity =
+                otpRepository.findByEmail(email)
+                        .orElse(new OtpVerification());
 
-        OtpVerification entity = new OtpVerification();
         entity.setEmail(email);
         entity.setOtp(otp);
         entity.setExpiresAt(LocalDateTime.now().plusMinutes(5));
@@ -41,12 +40,10 @@ public class OtpService {
         otpRepository.save(entity);
 
         log.info("OTP generated for {}", email);
+
         return otp;
     }
 
-    // --------------------------------------------------
-    // Verify OTP
-    // --------------------------------------------------
     public boolean isOtpValid(String email, String otp) {
 
         return otpRepository.findByEmail(email)
@@ -60,10 +57,8 @@ public class OtpService {
                 .orElse(false);
     }
 
-    // --------------------------------------------------
-    // Generate JWT
-    // --------------------------------------------------
     public String generateTokenForUser(User user) {
         return jwtUtil.generateToken(user.getEmail(), user.getRole());
     }
 }
+

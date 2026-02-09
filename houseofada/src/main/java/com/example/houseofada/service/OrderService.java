@@ -38,7 +38,7 @@ public class OrderService {
 
 
     @Autowired
-    private  RefundService refundService;
+    private RefundService refundService;
 
 
     @Transactional
@@ -47,7 +47,6 @@ public class OrderService {
             String razorpayOrderId,
             String razorpayPaymentId
     ) {
-
 
 
         log.info("🔥 Starting createOrderAfterPayment()");
@@ -117,10 +116,7 @@ public class OrderService {
             productRepository.save(product);
 
 
-
-
-
-                log.info("🟢 Stock updated for {} | Old: {} | New: {}",
+            log.info("🟢 Stock updated for {} | Old: {} | New: {}",
                     product.getName(), product.getStock() + purchasedQty, newStock);
 
             // Create Order Item
@@ -211,7 +207,6 @@ public class OrderService {
     }
 
 
-
     @Transactional
     public List<AdminOrderDTO> getAllOrdersForAdmin() {
         List<Order> orders = orderRepository.findAll();
@@ -241,18 +236,51 @@ public class OrderService {
     }
 
 
-    public List<Order> getMyOrders(String email) {
+    @Transactional(readOnly = true)
+    public List<MyOrderDTO> getMyOrders(String email) {
+
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        log.info("Fetching orders for user: {}", email);
-        if (user.getRole().equals("ADMIN")) {
-            log.info("Admin fetching all orders");
-            return orderRepository.findAll();
-        } else {
-            log.info("User fetching own orders: {}", email);
-            return orderRepository.findByUser(user);
-        }
+
+        List<Order> orders = user.getRole().equals("ADMIN")
+                ? orderRepository.findAll()
+                : orderRepository.findByUser(user);
+
+        return orders.stream()
+                .map(order -> MyOrderDTO.builder()
+                        .id(order.getId())
+                        .totalAmount(order.getTotalAmount())
+                        .status(order.getStatus())
+                        .createdAt(order.getCreatedAt())
+                        .orderCode(order.getOrderCode())
+                        .paymentId(order.getPaymentId())
+                        .paidAmount(order.getPaidAmount())
+                        .refundStatus(order.getRefundStatus())
+                        .refundId(order.getRefundId())
+                        .courierName(order.getCourierName())
+                        .trackingId(order.getTrackingId())
+
+                        .items(
+                                order.getItems().stream()
+                                        .map(item -> OrderItemDTO.builder()
+                                                .id(item.getId())
+                                                .productName(item.getProduct().getName())
+                                                .productDescription(item.getProduct().getDescription())
+                                                .productImageUrl(item.getProduct().getImageUrl())
+                                                .productPrice(item.getProduct().getPrice())
+                                                .quantity(item.getQuantity())
+                                                .price(item.getPrice())
+                                                .size(item.getSize())
+                                                .build()
+                                        )
+                                        .toList()
+                        )
+
+                        .build()
+                )
+                .toList();
     }
+
 
     @Transactional
     public Optional<AdminOrderDTO> getOrderByIdForAdmin(Long id) {
