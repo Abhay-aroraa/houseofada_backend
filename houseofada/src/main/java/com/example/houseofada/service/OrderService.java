@@ -242,6 +242,7 @@ public class OrderService {
 
 
     public List<MyOrderDTO> getMyOrders(String email) {
+
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -250,15 +251,45 @@ public class OrderService {
                 : orderRepository.findByUser(user);
 
         return orders.stream()
-                .map(o -> new MyOrderDTO(
-                        o.getId(),
-                        o.getOrderCode(),
-                        o.getTotalAmount(),
-                        o.getStatus().name(),
-                        o.getCreatedAt().toString()
+                .map(order -> new MyOrderDTO(
+
+                        order.getId(),
+                        order.getOrderCode(),
+                        order.getTotalAmount(),
+                        order.getStatus().name(),
+                        order.getCreatedAt().toString(),
+
+                        order.getPaymentId(),
+
+                        order.getRefundStatus() != null
+                                ? order.getRefundStatus().name()
+                                : null,
+
+                        order.getRefundId(),
+
+                        order.getPaidAmount(),
+
+                        order.getCourierName(),
+
+                        order.getTrackingId(),
+
+                        order.getItems().stream()
+                                .map(item -> new OrderItemDTO(
+                                        item.getId(),
+                                        item.getProduct().getName(),
+                                        item.getProduct().getDescription(),
+                                        item.getProduct().getImageUrl(),
+                                        item.getProduct().getPrice(),
+                                        item.getQuantity(),
+                                        item.getPrice(),
+                                        item.getSize()
+                                ))
+                                .toList()
+
                 ))
                 .toList();
     }
+
 
     @Transactional
     public Optional<AdminOrderDTO> getOrderByIdForAdmin(Long id) {
