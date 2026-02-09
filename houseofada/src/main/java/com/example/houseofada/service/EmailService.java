@@ -1,48 +1,97 @@
 package com.example.houseofada.service;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class EmailService {
 
-    private final JavaMailSender mailSender;
+    @Value("${BREVO_API_KEY}")
+    private String brevoApiKey;
 
+    private static final String BREVO_URL =
+            "https://api.brevo.com/v3/smtp/email";
+
+    // ================= SEND REGISTRATION OTP =================
 
     @Async
     public void sendOtpEmail(String to, String otp) {
-        try {
-            log.info("Sending OTP email to: {}", to);
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setTo(to);
-            message.setSubject("Your OTP Code - House of Ada");
-            message.setText("Your OTP for registration is: " + otp + "\n\nThis code will expire in 5 minutes.");
-            mailSender.send(message);
-            log.info("OTP email sent successfully to: {}", to);
-        } catch (Exception e) {
-            log.error("Failed to send OTP email to: {}", to, e);
-        }
+        sendEmail(
+                to,
+                "Your OTP Code - House of Ada",
+                "<h2>Your OTP is: " + otp + "</h2><p>This OTP is valid for 5 minutes.</p>"
+        );
     }
+
+    // ================= SEND FORGOT PASSWORD OTP =================
+
     @Async
-    public void sendForgotPasswordOtp(String to, String otp, String s) {
+    public void sendForgotPasswordOtp(String to, String otp, String unused) {
+        sendEmail(
+                to,
+                "Reset Your Password - House of Ada",
+                "<h2>Password Reset OTP: " + otp + "</h2><p>This OTP is valid for 10 minutes.</p>"
+        );
+    }
+
+    // ================= COMMON EMAIL METHOD =================
+
+    private void sendEmail(String to, String subject, String htmlContent) {
+
         try {
-            log.info("Sending forgot-password OTP email to: {}", to);
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setTo(to);
-            message.setSubject("Reset Your Password - House of Ada");
-            message.setText("Your OTP for password reset is: " + otp
-                    + "\n\nThis OTP is valid for 10 minutes."
-                    + "\nIf you didn’t request a password reset, please ignore this email.");
-            mailSender.send(message);
-            log.info("Forgot-password OTP email sent successfully to: {}", to);
+
+            log.info("Sending email via Brevo API to {}", to);
+
+            URL url = new URL(BREVO_URL);
+
+            HttpURLConnection conn =
+                    (HttpURLConnection) url.openConnection();
+
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("accept", "application/json");
+            conn.setRequestProperty("api-key", brevoApiKey);
+            conn.setRequestProperty("content-type", "application/json");
+
+            conn.setDoOutput(true);
+
+            String body = """
+                {
+                  "sender": {
+                    "name": "House of Ada",
+                    "email": "abhayarora071@gmail.com"
+                  },
+                  "to": [
+                    {
+                      "email": "%s"
+                    }
+                  ],
+                  "subject": "%s",
+                  "htmlContent": "%s"
+                }
+                """.formatted(to, subject, htmlContent);
+
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(body.getBytes());
+                os.flush();
+            }
+
+            int responseCode = conn.getResponseCode();
+
+            if (responseCode == 201) {
+                log.info("Email sent successfully to {}", to);
+            } else {
+                log.error("Brevo failed with HTTP code {}", responseCode);
+            }
+
         } catch (Exception e) {
-            log.error("Failed to send forgot-password OTP email to: {}", to, e);
+            log.error("Brevo email failed for {}", to, e);
         }
     }
 }
