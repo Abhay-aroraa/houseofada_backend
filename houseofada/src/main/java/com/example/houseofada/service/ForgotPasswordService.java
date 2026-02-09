@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Random;
@@ -28,6 +29,7 @@ public class ForgotPasswordService {
     // STEP 1: Send OTP
     // --------------------------------------------------
     @Async
+    @Transactional
     public void sendForgotOtp(String email) {
 
         User user = userRepository.findByEmail(email)
@@ -46,7 +48,7 @@ public class ForgotPasswordService {
 
         otpRepository.save(entity);
 
-        emailService.sendOtpEmail(email, otp);
+        emailService.sendForgotPasswordOtp(email, otp, null);
         log.info("Forgot password OTP sent to {}", email);
     }
 

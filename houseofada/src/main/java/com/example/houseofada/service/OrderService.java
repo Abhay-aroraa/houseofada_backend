@@ -241,56 +241,18 @@ public class OrderService {
     }
 
 
-    public List<MyOrderDTO> getMyOrders(String email) {
-
+    public List<Order> getMyOrders(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-
-        // ONLY USER ORDERS
-        List<Order> orders = orderRepository.findByUser(user);
-
-        return orders.stream()
-                .map(order -> new MyOrderDTO(
-
-                        order.getId(),
-                        order.getOrderCode(),
-                        order.getTotalAmount(),
-                        order.getStatus().name(),
-                        order.getCreatedAt().toString(),
-
-                        order.getPaymentId(),
-
-                        order.getRefundStatus() != null
-                                ? order.getRefundStatus().name()
-                                : null,
-
-                        order.getRefundId(),
-
-                        order.getPaidAmount(),
-
-                        order.getCourierName(),
-
-                        order.getTrackingId(),
-
-                        order.getItems().stream()
-                                .map(item -> new OrderItemDTO(
-                                        item.getId(),
-                                        item.getProduct().getName(),
-                                        item.getProduct().getDescription(),
-                                        item.getProduct().getImageUrl(),
-                                        item.getProduct().getPrice(),
-                                        item.getQuantity(),
-                                        item.getPrice(),
-                                        item.getSize()
-                                ))
-                                .toList()
-
-                ))
-                .toList();
-
+        log.info("Fetching orders for user: {}", email);
+        if (user.getRole().equals("ADMIN")) {
+            log.info("Admin fetching all orders");
+            return orderRepository.findAll();
+        } else {
+            log.info("User fetching own orders: {}", email);
+            return orderRepository.findByUser(user);
+        }
     }
-
-
 
     @Transactional
     public Optional<AdminOrderDTO> getOrderByIdForAdmin(Long id) {
