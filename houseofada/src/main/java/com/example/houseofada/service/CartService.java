@@ -87,14 +87,21 @@ public class CartService {
     // ---------------------------------------------------
     public CartDto getUserCart(Long userId) {
         log.info("Fetching cart for user {}", userId);
+
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+                .orElseThrow(() -> new UserNotFoundException("USER_NOT_FOUND"));
 
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(() -> new RuntimeException("No cart found for user: " + userId));
+                .orElseGet(() -> {
+                    // create new cart automatically
+                    Cart newCart = new Cart();
+                    newCart.setUser(user);
+                    return cartRepository.save(newCart);
+                });
 
         return toDto(cart);
     }
+
 
     // ---------------------------------------------------
     // ✅ Update quantity of a cart item

@@ -6,10 +6,7 @@ import com.example.houseofada.exception.OrderNotFoundException;
 import com.example.houseofada.exception.UnauthorizedOrderActionException;
 import com.example.houseofada.exception.UserNotFoundException;
 import com.example.houseofada.model.*;
-import com.example.houseofada.repository.OrderItemRepository;
-import com.example.houseofada.repository.OrderRepository;
-import com.example.houseofada.repository.ProductRepository;
-import com.example.houseofada.repository.UserRepository;
+import com.example.houseofada.repository.*;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +32,9 @@ public class OrderService {
     private OrderItemRepository orderItemRepository;
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private AddressRepository addressRepository;
 
 
     @Autowired
@@ -67,14 +67,20 @@ public class OrderService {
                 .addressLine(request.getShippingAddress().getAddressLine())
                 .city(request.getShippingAddress().getCity())
                 .pincode(request.getShippingAddress().getPincode())
+                .user(user) // optional but recommended
                 .build();
+
+        Address savedAddress = addressRepository.save(address);
+
+        log.info("✅ Address saved with ID: {}", savedAddress.getId());
+
         log.info("✅ Address created: {}", address);
 
 
         log.info("🛒 Creating new order object...");
         Order order = Order.builder()
                 .user(user)
-                .shippingAddress(address)
+                .shippingAddress(savedAddress)
                 .status(OrderStatus.CONFIRMED)
                 .orderCode(generateOrderCode())
                 .razorpayOrderId(razorpayOrderId)
