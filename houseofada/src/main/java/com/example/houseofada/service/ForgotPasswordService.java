@@ -59,6 +59,7 @@ public class ForgotPasswordService {
     // --------------------------------------------------
     // STEP 2: Verify OTP
     // --------------------------------------------------
+    @Transactional
     public boolean verifyForgotOtp(String email, String otp) {
 
         ForgotPasswordOtp savedOtp = otpRepository.findByEmail(email)
@@ -77,10 +78,11 @@ public class ForgotPasswordService {
             return false;
         }
 
-        // OTP verified → delete it
         otpRepository.deleteByEmail(email);
+
         return true;
     }
+
 
     // --------------------------------------------------
     // STEP 3: Reset Password
