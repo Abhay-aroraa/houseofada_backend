@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -85,54 +86,49 @@ public class UserController {
     }
 
 
-
+    @Transactional
     @PostMapping("/verify-otp")
     public ResponseEntity<Map<String, String>> verifyOtpAndRegister(@RequestBody Map<String, String> request) {
-        String email = request.get("email");
-        String otp = request.get("otp");
-        String name = request.get("name");
-        String password = request.get("password");
+
+        String email = request.get("email").trim();
+        String otp = request.get("otp").trim();
+        String name = request.get("name").trim();
+        String password = request.get("password").trim();
         String role = request.get("role");
 
         log.info("Verifying OTP for email: {}", email);
 
-        // 1️⃣ Verify OTP
         if (!otpService.isOtpValid(email, otp)) {
-            log.warn("OTP verification failed for email: {}", email);
+
             Map<String, String> errorResponse = new HashMap<>();
             errorResponse.put("error", "Invalid or expired OTP");
+
             return ResponseEntity.badRequest().body(errorResponse);
         }
 
-        // 2️⃣ Check if user already exists
         if (userRepository.existsByEmail(email)) {
-            log.warn("User already exists with email: {}", email);
+
             Map<String, String> errorResponse = new HashMap<>();
-            errorResponse.put("error", "User already exists with this email");
+            errorResponse.put("error", "User already exists");
+
             return ResponseEntity.badRequest().body(errorResponse);
         }
 
-        // 3️⃣ Create and save new user
         User user = new User();
+
         user.setName(name);
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(password));
-        if(role == null || role.isEmpty()) role = "USER";
+
+        if (role == null || role.isEmpty())
+            role = "USER";
+
         user.setRole(role.equalsIgnoreCase("ADMIN") ? "ADMIN" : "USER");
 
-
         userRepository.save(user);
-        log.info("✅ User {} registered successfully", email);
 
-        // 4️⃣ Generate token for this user
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole());
-        log.info("JWT token generated for user {}", user.getEmail());
 
-        // 5️⃣ Return token in JSON response
-        Map<String, String> response = new HashMap<>();
-        response.put("token", token);
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(Map.of("token", token));
     }
-
 }

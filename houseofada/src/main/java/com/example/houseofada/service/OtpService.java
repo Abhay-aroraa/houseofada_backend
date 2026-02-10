@@ -44,18 +44,45 @@ public class OtpService {
         return otp;
     }
 
+    @Transactional
     public boolean isOtpValid(String email, String otp) {
 
-        return otpRepository.findByEmail(email)
-                .filter(e -> e.getExpiresAt().isAfter(LocalDateTime.now()))
-                .filter(e -> e.getOtp().equals(otp))
-                .map(e -> {
-                    otpRepository.deleteByEmail(email);
-                    log.info("OTP verified successfully for {}", email);
-                    return true;
-                })
-                .orElse(false);
+        email = email.trim();
+        otp = otp.trim();
+
+        OtpVerification entity = otpRepository.findByEmail(email).orElse(null);
+
+        if (entity == null) {
+            log.warn("No OTP found for {}", email);
+            return false;
+        }
+
+        log.info("Entered OTP: '{}'", otp);
+        log.info("Saved OTP: '{}'", entity.getOtp());
+
+        if (entity.getExpiresAt().isBefore(LocalDateTime.now())) {
+
+            log.warn("OTP expired for {}", email);
+
+            otpRepository.deleteByEmail(email);
+
+            return false;
+        }
+
+        if (!entity.getOtp().trim().equals(otp)) {
+
+            log.warn("OTP mismatch for {}", email);
+
+            return false;
+        }
+
+        otpRepository.deleteByEmail(email);
+
+        log.info("OTP verified successfully for {}", email);
+
+        return true;
     }
+
 
     public String generateTokenForUser(User user) {
         return jwtUtil.generateToken(user.getEmail(), user.getRole());
