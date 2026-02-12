@@ -28,6 +28,7 @@ public class AddressService {
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
 
         Address address = Address.builder()
+                .user(user)
                 .customerName(request.getCustomerName())
                 .phone(request.getPhone())
                 .addressLine(request.getAddressLine())

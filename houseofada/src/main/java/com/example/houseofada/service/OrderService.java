@@ -524,7 +524,7 @@ public class OrderService {
 
         order.setStatus(OrderStatus.DELIVERED);
 
-         orderRepository.save(order);
+        orderRepository.save(order);
 
         log.info("✅ ORDER DELIVERED | orderId={}", orderId);
 

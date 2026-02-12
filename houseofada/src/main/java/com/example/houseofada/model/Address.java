@@ -1,5 +1,6 @@
 package com.example.houseofada.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,6 +24,8 @@ public class Address {
     private String city;
     private String pincode;
 
-
+    @ManyToOne
+    @JsonIgnore
+    private User user;
 }
 
