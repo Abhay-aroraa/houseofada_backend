@@ -22,26 +22,23 @@ public class AdminController {
     private OrderService orderService;
 
     @PutMapping("/{orderId}/dispatch")
-    public ResponseEntity<Order> dispatchOrder(
+    public ResponseEntity<?> dispatchOrder(
             @PathVariable Long orderId,
             @RequestBody DispatchRequest request
     ) {
         log.info("🚚 DISPATCH API HIT | orderId={} | courier={} | tracking={}",
                 orderId, request.getCourierName(), request.getTrackingId());
 
-        Order updatedOrder = orderService.dispatchOrder(orderId, request);
+       orderService.dispatchOrder(orderId, request);
 
-        return ResponseEntity.ok(updatedOrder); // ✅ JSON
+        return ResponseEntity.ok(
+                Map.of(
+                        "success", true,
+                        "message", "Order dispatched successfully"
+                )
+        );
     }
 
-//    @PutMapping("/{orderId}/inprocess")
-//    public ResponseEntity<Order> inMaking(
-//            @PathVariable Long orderId
-//    ){
-//        log.info("INMAKING  API HIT | orderId={}");
-//        Order updateOrder = orderService.inMaking(orderId);
-//        return ResponseEntity.ok(updateOrder);
-//    }
     @PutMapping("/{orderId}/inprocess")
     public ResponseEntity<?> inMaking(@PathVariable Long orderId){
 
@@ -60,28 +57,38 @@ public class AdminController {
 
 
     @PutMapping("/{orderId}/delivered")
-     public  ResponseEntity<Order> orderDelivered(@PathVariable Long orderId){
+     public  ResponseEntity<?> orderDelivered(@PathVariable Long orderId){
         log.info("Request for order delivery id is | orderId={}",orderId);
-        Order updateOrder = orderService.orderDelivered(orderId);
-        return ResponseEntity.ok(updateOrder);
+         orderService.orderDelivered(orderId);
+        return ResponseEntity.ok(
+                Map.of(
+                        "success", true,
+                        "message", "Order delivered successfully"
+                )
+        );
     }
 
 
     @PutMapping("/{orderId}/cancel")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Order> cancelOrderByAdmin(
+    public ResponseEntity<?> cancelOrderByAdmin(
             @PathVariable Long orderId,
             Principal principal
     ) {
         log.info("ADMIN CANCEL ORDER | orderId={} | adminEmail={}",
                 orderId, principal.getName());
 
-        Order updatedOrder = orderService.cancelOrderByAdmin(
+         orderService.cancelOrderByAdmin(
                 orderId,
                 principal.getName()
         );
 
-        return ResponseEntity.ok(updatedOrder);
+        return ResponseEntity.ok(
+                Map.of(
+                        "success", true,
+                        "message", "Order Cancelled successfully"
+                )
+        );
     }
 
 

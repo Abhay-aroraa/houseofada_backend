@@ -227,19 +227,93 @@ public class OrderService {
 
                             .build())
                     .toList();
+            ShippingAddressDTO shippingAddressDTO = null;
+
+            Address address = order.getShippingAddress();
+            if (address != null) {
+                shippingAddressDTO = ShippingAddressDTO.builder()
+                        .customerName(address.getCustomerName())
+                        .phone(address.getPhone())
+                        .addressLine(address.getAddressLine())
+                        .city(address.getCity())
+                        .pincode(address.getPincode())
+                        .build();
+            }
 
             return AdminOrderDTO.builder()
                     .id(order.getId())
+                    .orderCode(order.getOrderCode())
                     .totalAmount(order.getTotalAmount())
                     .status(String.valueOf(order.getStatus()))
                     .paymentId(order.getPaymentId())
                     .createdAt(order.getCreatedAt())
                     .userName(order.getUser().getName())
                     .userEmail(order.getUser().getEmail())
+                    .shippingAddress(shippingAddressDTO)
                     .items(items)
                     .build();
         }).toList();
     }
+
+
+
+
+
+    @Transactional
+    public Optional<AdminOrderDTO> getOrderByIdForAdmin(Long id) {
+
+        Optional<Order> orderOpt = orderRepository.findByIdWithDetails(id);
+
+        if (orderOpt.isEmpty()) {
+            return Optional.empty();
+        }
+
+        Order order = orderOpt.get();
+
+        // map items
+        List<AdminOrderDTO.OrderItemDTO> items =
+                order.getItems().stream()
+                        .map(item -> AdminOrderDTO.OrderItemDTO.builder()
+                                .productName(item.getProduct().getName())
+                                .imageUrl(item.getProduct().getImageUrl())
+                                .quantity(item.getQuantity())
+                                .price(item.getPrice())
+                                .build())
+                        .toList();
+
+        // ✅ map Address → ShippingAddressDTO
+        ShippingAddressDTO shippingAddressDTO = null;
+
+        Address address = order.getShippingAddress();
+
+        if (address != null) {
+            shippingAddressDTO = ShippingAddressDTO.builder()
+                    .customerName(address.getCustomerName())
+                    .phone(address.getPhone())
+                    .addressLine(address.getAddressLine())
+                    .city(address.getCity())
+                    .pincode(address.getPincode())
+                    .build();
+        }
+
+        // build dto
+        AdminOrderDTO dto = AdminOrderDTO.builder()
+                .id(order.getId())
+                .orderCode(order.getOrderCode())
+                .totalAmount(order.getTotalAmount())
+                .status(order.getStatus().name())
+                .paymentId(order.getPaymentId())
+                .createdAt(order.getCreatedAt())
+                .userName(order.getUser().getName())
+                .userEmail(order.getUser().getEmail())
+                .shippingAddress(shippingAddressDTO)
+                .items(items)
+                .build();
+
+        return Optional.of(dto);
+    }
+
+
 
 
     @Transactional(readOnly = true)
@@ -287,71 +361,12 @@ public class OrderService {
                 .toList();
     }
 
-
-
-    @Transactional
-    public Optional<AdminOrderDTO> getOrderByIdForAdmin(Long id) {
-
-        Optional<Order> orderOpt = orderRepository.findByIdWithDetails(id);
-
-        if (orderOpt.isEmpty()) {
-            return Optional.empty();
-        }
-
-        Order order = orderOpt.get();
-
-        // map items
-        List<AdminOrderDTO.OrderItemDTO> items =
-                order.getItems().stream()
-                        .map(item -> AdminOrderDTO.OrderItemDTO.builder()
-                                .productName(item.getProduct().getName())
-                                .imageUrl(item.getProduct().getImageUrl())
-                                .quantity(item.getQuantity())
-                                .price(item.getPrice())
-                                .build())
-                        .toList();
-
-        // ✅ map Address → ShippingAddressDTO
-        ShippingAddressDTO shippingAddressDTO = null;
-
-        Address address = order.getShippingAddress();
-
-        if (address != null) {
-            shippingAddressDTO = ShippingAddressDTO.builder()
-                    .customerName(address.getCustomerName())
-                    .phone(address.getPhone())
-                    .addressLine(address.getAddressLine())
-                    .city(address.getCity())
-                    .pincode(address.getPincode())
-                    .build();
-        }
-
-        // build dto
-        AdminOrderDTO dto = AdminOrderDTO.builder()
-                .id(order.getId())
-                .totalAmount(order.getTotalAmount())
-                .status(order.getStatus().name())
-                .paymentId(order.getPaymentId())
-                .createdAt(order.getCreatedAt())
-                .userName(order.getUser().getName())
-                .userEmail(order.getUser().getEmail())
-                .shippingAddress(shippingAddressDTO)
-                .items(items)
-                .build();
-
-        return Optional.of(dto);
-    }
-
-
-
-
-
     public Optional<Order> getById(Long id) {
         return orderRepository.findById(id);
     }
 
     @Transactional
-    public Order cancelOrder(Long orderId, String email) {
+    public void cancelOrder(Long orderId, String email) {
         log.info("🚨 CANCEL API HIT | orderId={} | email={}", orderId, email);
 
 
@@ -384,13 +399,14 @@ public class OrderService {
             product.setStock(product.getStock() + item.getQuantity());
             productRepository.save(product);
         }
-
+        refundService.initiateRefund(order);
         orderRepository.save(order);
-        return order;
+
+
     }
 
     @Transactional
-    public Order cancelOrderByAdmin(Long orderId, String adminEmail) {
+    public void cancelOrderByAdmin(Long orderId, String adminEmail) {
 
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new OrderNotFoundException("Order not found"));
@@ -413,12 +429,12 @@ public class OrderService {
         orderRepository.save(order);
         refundService.initiateRefund(order);
 
-        return order;
+
     }
 
 
-
-    public Order dispatchOrder(Long orderId, DispatchRequest request) {
+    @Transactional
+    public void dispatchOrder(Long orderId, DispatchRequest request) {
 
         log.info("🚚 DISPATCH STARTED | orderId={}", orderId);
 
@@ -462,43 +478,14 @@ public class OrderService {
         order.setTrackingId(request.getTrackingId());
         order.setStatus(OrderStatus.DISPATCHED);
 
-        log.info(
-                "✅ Order Updated | orderId={} | newStatus=DISPATCHED | courier={} | tracking={}",
-                orderId,
-                request.getCourierName(),
-                request.getTrackingId()
-        );
 
         // 5️⃣ Save
         orderRepository.save(order);
 
         log.info("🎉 DISPATCH COMPLETED SUCCESSFULLY | orderId={}", orderId);
-        return order;
     }
 
-//
-//    public Order inMaking(Long orderId){
-//          Order order = orderRepository.findById(orderId).orElseThrow(() -> {
-//              log.error("❌ Order NOT FOUND | orderId={}", orderId);
-//              return new OrderNotFoundException("Order not found");
-//          });
-//
-//        if (order.getStatus() != OrderStatus.CONFIRMED) {
-//            log.error(
-//                    "❌ INVALID STATUS | orderId={} | expected=CONFIRMED | actual={}",
-//                    orderId,
-//                    order.getStatus()
-//            );
-//            throw new UserNotFoundException("Only CONFIRMED orders can be inMaking");
-//        }
-//
-//        order.setStatus(OrderStatus.IN_MAKING);
-//
-//        orderRepository.save(order);
 
-       // log.info(" in Making| orderId={}", orderId);
-      //  return order;
-   // }
 
     @Transactional
     public void inMaking(Long orderId){
@@ -517,8 +504,8 @@ public class OrderService {
         log.info("Order moved to IN_MAKING | orderId={}", orderId);
     }
 
-
-    public Order orderDelivered(Long orderId) {
+    @Transactional
+    public void orderDelivered(Long orderId) {
 
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> {
@@ -537,11 +524,11 @@ public class OrderService {
 
         order.setStatus(OrderStatus.DELIVERED);
 
-        Order savedOrder = orderRepository.save(order);
+         orderRepository.save(order);
 
         log.info("✅ ORDER DELIVERED | orderId={}", orderId);
 
-        return savedOrder;
+
     }
 
 

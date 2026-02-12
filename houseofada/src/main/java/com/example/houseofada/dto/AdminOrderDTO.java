@@ -13,6 +13,7 @@ import java.util.List;
 public class AdminOrderDTO {
 
     private Long id;
+    private String orderCode;
     private Double totalAmount;
     private String status;
     private String paymentId;

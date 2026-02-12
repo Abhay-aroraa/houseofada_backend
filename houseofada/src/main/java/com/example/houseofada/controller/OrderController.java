@@ -161,10 +161,7 @@ public class OrderController {
             @PathVariable Long orderId,
             Principal principal
     ) {
-        Order order = orderService.cancelOrder(orderId, principal.getName());
-
-        refundService.initiateRefund(order);
-
+       orderService.cancelOrder(orderId, principal.getName());
         return ResponseEntity.ok(Map.of(
                 "message", "Order cancelled successfully. Refund initiated."
         ));
