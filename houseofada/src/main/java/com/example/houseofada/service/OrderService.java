@@ -476,28 +476,45 @@ public class OrderService {
         return order;
     }
 
+//
+//    public Order inMaking(Long orderId){
+//          Order order = orderRepository.findById(orderId).orElseThrow(() -> {
+//              log.error("❌ Order NOT FOUND | orderId={}", orderId);
+//              return new OrderNotFoundException("Order not found");
+//          });
+//
+//        if (order.getStatus() != OrderStatus.CONFIRMED) {
+//            log.error(
+//                    "❌ INVALID STATUS | orderId={} | expected=CONFIRMED | actual={}",
+//                    orderId,
+//                    order.getStatus()
+//            );
+//            throw new UserNotFoundException("Only CONFIRMED orders can be inMaking");
+//        }
+//
+//        order.setStatus(OrderStatus.IN_MAKING);
+//
+//        orderRepository.save(order);
 
-    public Order inMaking(Long orderId){
-          Order order = orderRepository.findById(orderId).orElseThrow(() -> {
-              log.error("❌ Order NOT FOUND | orderId={}", orderId);
-              return new OrderNotFoundException("Order not found");
-          });
+       // log.info(" in Making| orderId={}", orderId);
+      //  return order;
+   // }
+
+    @Transactional
+    public void inMaking(Long orderId){
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
         if (order.getStatus() != OrderStatus.CONFIRMED) {
-            log.error(
-                    "❌ INVALID STATUS | orderId={} | expected=CONFIRMED | actual={}",
-                    orderId,
-                    order.getStatus()
-            );
-            throw new UserNotFoundException("Only CONFIRMED orders can be inMaking");
+            throw new RuntimeException("Only CONFIRMED orders can be inMaking");
         }
 
         order.setStatus(OrderStatus.IN_MAKING);
 
         orderRepository.save(order);
 
-        log.info(" in Making| orderId={}", orderId);
-        return order;
+        log.info("Order moved to IN_MAKING | orderId={}", orderId);
     }
 
 

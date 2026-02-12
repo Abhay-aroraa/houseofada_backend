@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.Map;
 
 @Slf4j
 @RestController
@@ -33,14 +34,29 @@ public class AdminController {
         return ResponseEntity.ok(updatedOrder); // ✅ JSON
     }
 
+//    @PutMapping("/{orderId}/inprocess")
+//    public ResponseEntity<Order> inMaking(
+//            @PathVariable Long orderId
+//    ){
+//        log.info("INMAKING  API HIT | orderId={}");
+//        Order updateOrder = orderService.inMaking(orderId);
+//        return ResponseEntity.ok(updateOrder);
+//    }
     @PutMapping("/{orderId}/inprocess")
-    public ResponseEntity<Order> inMaking(
-            @PathVariable Long orderId
-    ){
-        log.info("INMAKING  API HIT | orderId={}");
-        Order updateOrder = orderService.inMaking(orderId);
-        return ResponseEntity.ok(updateOrder);
+    public ResponseEntity<?> inMaking(@PathVariable Long orderId){
+
+        log.info("INMAKING API HIT | orderId={}", orderId);
+
+        orderService.inMaking(orderId);
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "success", true,
+                        "message", "Order moved to IN_MAKING"
+                )
+        );
     }
+
 
 
     @PutMapping("/{orderId}/delivered")
