@@ -36,6 +36,7 @@ public class AddressController {
     public ResponseEntity<?> deleteAddress(@PathVariable Long addressId) {
 
         try {
+
             addressService.deleteAddress(addressId);
 
             return ResponseEntity.ok(Map.of(
@@ -43,11 +44,11 @@ public class AddressController {
                     "message", "Address deleted successfully"
             ));
 
-        } catch (DataIntegrityViolationException e) {
+        } catch (IllegalStateException e) {
 
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+            return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
-                    "message", "Cannot delete this address because it is used in existing orders"
+                    "message", e.getMessage()
             ));
 
         } catch (Exception e) {
@@ -58,6 +59,7 @@ public class AddressController {
             ));
         }
     }
+
 
 
 

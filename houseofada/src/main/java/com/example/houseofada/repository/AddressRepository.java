@@ -12,4 +12,11 @@ public interface AddressRepository extends JpaRepository<Address, Long> {
     @Modifying
     @Query("DELETE FROM Address a WHERE a.user.id = :userId")
     void deleteByUserId(Long userId);
+
+    @Query("""
+SELECT COUNT(o) FROM Order o
+WHERE o.shippingAddress.id = :addressId
+AND o.status NOT IN ('DELIVERED', 'CANCELLED')
+""")
+    long countActiveOrdersByAddressId(Long addressId);
 }

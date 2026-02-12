@@ -1,6 +1,7 @@
 package com.example.houseofada.repository;
 
 import com.example.houseofada.model.Order;
+import com.example.houseofada.model.OrderStatus;
 import com.example.houseofada.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -22,6 +23,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     WHERE o.id = :id
 """)
     Optional<Order> findByIdWithDetails(@Param("id") Long id);
+    long countByShippingAddressIdAndStatusNotIn(
+            Long addressId,
+            List<OrderStatus> statuses
+    );
 
 
 }

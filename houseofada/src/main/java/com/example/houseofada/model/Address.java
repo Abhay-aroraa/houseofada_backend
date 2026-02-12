@@ -23,7 +23,6 @@ public class Address {
     private String city;
     private String pincode;
 
-    @ManyToOne
-    private User user;
+
 }
 

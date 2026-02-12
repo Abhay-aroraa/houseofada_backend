@@ -3,11 +3,14 @@ package com.example.houseofada.service;
 import com.example.houseofada.dto.AddressRequest;
 import com.example.houseofada.exception.UserNotFoundException;
 import com.example.houseofada.model.Address;
+import com.example.houseofada.model.OrderStatus;
 import com.example.houseofada.model.User;
 import com.example.houseofada.repository.AddressRepository;
+import com.example.houseofada.repository.OrderRepository;
 import com.example.houseofada.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -17,7 +20,7 @@ public class AddressService {
 
     private final AddressRepository addressRepository;
     private final UserRepository userRepository;
-
+    private final OrderRepository orderRepository;
     // ✅ Add Address
     public Address addAddress(Long userId, AddressRequest request) {
 
@@ -25,7 +28,6 @@ public class AddressService {
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
 
         Address address = Address.builder()
-                .user(user)
                 .customerName(request.getCustomerName())
                 .phone(request.getPhone())
                 .addressLine(request.getAddressLine())
@@ -42,8 +44,25 @@ public class AddressService {
     }
 
 
+    @Transactional
     public void deleteAddress(Long addressId) {
-        addressRepository.deleteById(addressId);
+
+        Address address = addressRepository.findById(addressId)
+                .orElseThrow(() -> new RuntimeException("Address not found"));
+
+        // check active orders using this address
+        long activeOrders = orderRepository.countByShippingAddressIdAndStatusNotIn(
+                addressId,
+                List.of(OrderStatus.DELIVERED, OrderStatus.CANCELLED)
+        );
+
+        if (activeOrders > 0) {
+            throw new IllegalStateException(
+                    "Cannot delete address because active orders exist"
+            );
+        }
+
+        addressRepository.delete(address);
     }
 
 
