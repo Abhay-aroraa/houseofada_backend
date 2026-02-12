@@ -288,11 +288,11 @@ public class OrderService {
     }
 
 
+
     @Transactional
     public Optional<AdminOrderDTO> getOrderByIdForAdmin(Long id) {
 
         Optional<Order> orderOpt = orderRepository.findByIdWithDetails(id);
-
 
         if (orderOpt.isEmpty()) {
             return Optional.empty();
@@ -300,6 +300,7 @@ public class OrderService {
 
         Order order = orderOpt.get();
 
+        // map items
         List<AdminOrderDTO.OrderItemDTO> items =
                 order.getItems().stream()
                         .map(item -> AdminOrderDTO.OrderItemDTO.builder()
@@ -310,6 +311,22 @@ public class OrderService {
                                 .build())
                         .toList();
 
+        // ✅ map Address → ShippingAddressDTO
+        ShippingAddressDTO shippingAddressDTO = null;
+
+        Address address = order.getShippingAddress();
+
+        if (address != null) {
+            shippingAddressDTO = ShippingAddressDTO.builder()
+                    .customerName(address.getCustomerName())
+                    .phone(address.getPhone())
+                    .addressLine(address.getAddressLine())
+                    .city(address.getCity())
+                    .pincode(address.getPincode())
+                    .build();
+        }
+
+        // build dto
         AdminOrderDTO dto = AdminOrderDTO.builder()
                 .id(order.getId())
                 .totalAmount(order.getTotalAmount())
@@ -318,11 +335,13 @@ public class OrderService {
                 .createdAt(order.getCreatedAt())
                 .userName(order.getUser().getName())
                 .userEmail(order.getUser().getEmail())
+                .shippingAddress(shippingAddressDTO)
                 .items(items)
                 .build();
 
         return Optional.of(dto);
     }
+
 
 
 
