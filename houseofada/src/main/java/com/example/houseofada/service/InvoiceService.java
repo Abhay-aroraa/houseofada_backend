@@ -12,6 +12,7 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -21,6 +22,7 @@ import java.util.Optional;
 @Slf4j
 public class InvoiceService {
 
+    @Transactional
     public ByteArrayInputStream generateInvoice(Optional<Order> orderOpt) throws Exception {
 
         log.info("===== Generating Invoice =====");
