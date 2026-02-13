@@ -208,8 +208,15 @@ public class OrderService {
 
 
     private String generateOrderCode() {
-        long count = orderRepository.count() + 1;
-        return String.format("HADA%d%06d", LocalDate.now().getYear(), count);
+
+        String year = String.valueOf(LocalDate.now().getYear());
+
+        String randomPart = UUID.randomUUID()
+                .toString()
+                .substring(0, 6)
+                .toUpperCase();
+
+        return "ADA" + year + randomPart;
     }
 
 
@@ -530,6 +537,31 @@ public class OrderService {
 
 
     }
+
+    @Transactional
+    public List<AdminOrderDTO> searchByOrderCode(String code) {
+
+        List<Order> orders =
+                orderRepository.findByOrderCodeContainingIgnoreCase(code);
+
+        if (orders.isEmpty()) {
+            throw new RuntimeException("No order found with code: " + code);
+        }
+
+        return orders.stream()
+                .map(order -> AdminOrderDTO.builder()
+                        .id(order.getId())
+                        .orderCode(order.getOrderCode())
+                        .totalAmount(order.getTotalAmount())
+                        .status(order.getStatus().name())
+                        .paymentId(order.getPaymentId())
+                        .createdAt(order.getCreatedAt())
+                        .userName(order.getUser().getName())
+                        .userEmail(order.getUser().getEmail())
+                        .build())
+                .toList();
+    }
+
 
 
 }

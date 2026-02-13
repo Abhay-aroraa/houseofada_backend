@@ -12,10 +12,15 @@ import java.util.List;
 
 @Entity
 @Data
+@Table(
+        name = "orders",
+        indexes = {
+                @Index(name = "idx_order_code", columnList = "orderCode")
+        }
+)
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Table(name = "orders")
 public class Order {
 
     @Id
@@ -41,6 +46,7 @@ public class Order {
     @JoinColumn(name = "address_id")
     private Address shippingAddress;
 
+    @Column(unique = true, nullable = false)
     private String orderCode;
 
 

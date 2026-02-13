@@ -12,7 +12,9 @@ import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByUser(User user);
-    List<Order> findByOrderCode(String code);
+    List<Order> findByOrderCodeContainingIgnoreCase(String code);
+
+
     Optional<Order> findByRazorpayOrderId(String razorpayOrderId);
     @Query("""
     SELECT o FROM Order o
