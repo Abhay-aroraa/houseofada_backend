@@ -542,7 +542,7 @@ public class OrderService {
     public List<AdminOrderDTO> searchByOrderCode(String code) {
 
         List<Order> orders =
-                orderRepository.findByOrderCodeContainingIgnoreCase(code);
+                orderRepository.findByOrderCodeContainingIgnoreCaseWithUser(code);
 
         if (orders.isEmpty()) {
             throw new RuntimeException("No order found with code: " + code);
