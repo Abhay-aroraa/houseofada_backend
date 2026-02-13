@@ -41,7 +41,7 @@ public class AddressService {
 
 
     public List<Address> getUserAddresses(Long userId) {
-        return addressRepository.findByUserId(userId);
+        return addressRepository.findByUserIdAndIsDeletedFalse(userId);
     }
 
 
@@ -63,6 +63,7 @@ public class AddressService {
             );
         }
 
+        address.setIsDeleted(true);
         addressRepository.delete(address);
     }
 

@@ -23,6 +23,8 @@ public class Address {
     private String addressLine;
     private String city;
     private String pincode;
+    @Builder.Default
+    private Boolean isDeleted = false;
 
     @ManyToOne
     @JsonIgnore

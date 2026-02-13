@@ -8,7 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 
 public interface AddressRepository extends JpaRepository<Address, Long> {
-    List<Address> findByUserId(Long userId);
+    List<Address> findByUserIdAndIsDeletedFalse(Long userId);
+
     @Modifying
     @Query("DELETE FROM Address a WHERE a.user.id = :userId")
     void deleteByUserId(Long userId);
