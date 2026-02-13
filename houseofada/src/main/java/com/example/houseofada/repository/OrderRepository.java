@@ -12,6 +12,14 @@ import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByUser(User user);
+    @Query("""
+SELECT o FROM Order o
+JOIN FETCH o.user
+WHERE LOWER(o.orderCode) LIKE LOWER(CONCAT('%', :code, '%'))
+ORDER BY o.createdAt DESC
+""")
+    List<Order> findByOrderCodeContainingIgnoreCaseWithUser(@Param("code") String code);
+
     List<Order> findByOrderCodeContainingIgnoreCase(String code);
 
 

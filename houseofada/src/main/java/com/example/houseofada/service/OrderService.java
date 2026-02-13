@@ -538,7 +538,7 @@ public class OrderService {
 
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<AdminOrderDTO> searchByOrderCode(String code) {
 
         List<Order> orders =
