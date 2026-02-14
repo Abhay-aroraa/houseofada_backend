@@ -64,7 +64,7 @@ public class AddressService {
         }
 
         address.setIsDeleted(true);
-        addressRepository.delete(address);
+        addressRepository.save(address);
     }
 
 
