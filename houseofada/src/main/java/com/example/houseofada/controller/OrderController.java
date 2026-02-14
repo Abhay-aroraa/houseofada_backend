@@ -75,29 +75,17 @@ public class OrderController {
 
     @GetMapping("admin/order-code")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> searchByOrderCode(
-            @RequestParam String code
-    ) {
+    public ResponseEntity<?> searchByOrderCode(@RequestParam String code) {
 
-        try {
+        List<AdminOrderDTO> orders =
+                orderService.searchByOrderCode(code);
 
-            List<AdminOrderDTO> orders =
-                    orderService.searchByOrderCode(code);
-
-            return ResponseEntity.ok(Map.of(
-                    "success", true,
-                    "data", orders
-            ));
-
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of(
-                            "success", false,
-                            "message", e.getMessage()
-                    ));
-        }
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "data", orders
+        ));
     }
+
 
     @GetMapping("/admin/all")
     @PreAuthorize("hasRole('ADMIN')")

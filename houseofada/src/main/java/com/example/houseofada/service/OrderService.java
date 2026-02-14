@@ -540,13 +540,18 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<AdminOrderDTO> searchByOrderCode(String code) {
+        log.info("Searching order with code: {}", code);
+
+
+        if (code == null || code.trim().isEmpty()) {
+            log.warn("⚠️ Search code is null or empty");
+            return List.of();
+        }
 
         List<Order> orders =
                 orderRepository.findByOrderCodeContainingIgnoreCaseWithUser(code);
 
-        if (orders.isEmpty()) {
-            throw new RuntimeException("No order found with code: " + code);
-        }
+        log.info("📦 Repository returned {} orders", orders.size());
 
         return orders.stream()
                 .map(order -> AdminOrderDTO.builder()
@@ -556,11 +561,14 @@ public class OrderService {
                         .status(order.getStatus().name())
                         .paymentId(order.getPaymentId())
                         .createdAt(order.getCreatedAt())
-                        .userName(order.getUser().getName())
-                        .userEmail(order.getUser().getEmail())
+                        .userName(order.getUser() != null ? order.getUser().getName() : null)
+                        .userEmail(order.getUser() != null ? order.getUser().getEmail() : null)
                         .build())
                 .toList();
+
     }
+
+
 
 
 
