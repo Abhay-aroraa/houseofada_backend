@@ -80,10 +80,7 @@ public class OrderController {
         List<AdminOrderDTO> orders =
                 orderService.searchByOrderCode(code);
 
-        return ResponseEntity.ok(Map.of(
-                "success", true,
-                "data", orders
-        ));
+        return ResponseEntity.ok(orders);
     }
 
 
