@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
@@ -114,6 +115,7 @@ public class OrderController {
 
     @GetMapping("/invoice/{orderId}")
     @PreAuthorize("isAuthenticated()")
+    @Transactional
     public ResponseEntity<?> downloadInvoice(@PathVariable Long orderId) {
 
         log.info("📄 Invoice API HIT — Order ID: {}", orderId);

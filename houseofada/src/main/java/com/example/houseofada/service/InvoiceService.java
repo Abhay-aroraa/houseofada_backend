@@ -22,7 +22,7 @@ import java.util.Optional;
 @Slf4j
 public class InvoiceService {
 
-    @Transactional
+    @Transactional(readOnly = true)
     public ByteArrayInputStream generateInvoice(Optional<Order> orderOpt) throws Exception {
 
         log.info("===== Generating Invoice =====");

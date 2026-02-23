@@ -368,9 +368,12 @@ public class OrderService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public Optional<Order> getById(Long id) {
-        return orderRepository.findById(id);
+        return orderRepository.findByIdWithDetails(id);
     }
+
+
 
     @Transactional
     public void cancelOrder(Long orderId, String email) {
