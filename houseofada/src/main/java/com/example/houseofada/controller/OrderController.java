@@ -137,7 +137,7 @@ public class OrderController {
             log.info("✅ Invoice PDF generated successfully for Order ID {}", orderId);
 
             HttpHeaders headers = new HttpHeaders();
-            headers.add("Content-Disposition", "attachment; filename=invoice_" + orderId + ".pdf");
+            headers.add("Content-Disposition", "attachment; filename=HouseOfAda_Invoice_" + orderId + ".pdf");
 
             return ResponseEntity.ok()
                     .headers(headers)
