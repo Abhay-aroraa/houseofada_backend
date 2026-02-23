@@ -18,6 +18,7 @@ public class InvoiceService {
 
     @Transactional(readOnly = true)
     public ByteArrayInputStream generateInvoice(Optional<Order> orderOpt) throws Exception {
+        log.info("🔥🔥 NEW INVOICE VERSION DEPLOYED 🔥🔥");
 
         if(orderOpt.isEmpty()){
             throw new Exception("Order not found");
