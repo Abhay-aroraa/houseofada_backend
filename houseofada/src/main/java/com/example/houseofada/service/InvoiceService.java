@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.text.DecimalFormat;
 import java.util.Optional;
 
 @Service
@@ -18,102 +19,92 @@ public class InvoiceService {
 
     @Transactional(readOnly = true)
     public ByteArrayInputStream generateInvoice(Optional<Order> orderOpt) throws Exception {
-        log.info("🔥🔥 NEW INVOICE VERSION DEPLOYED 🔥🔥");
 
-        if(orderOpt.isEmpty()){
+        log.info("🔥 GENERATING CLEAN INVOICE 🔥");
+
+        if (orderOpt.isEmpty()) {
             throw new Exception("Order not found");
         }
 
         Order order = orderOpt.get();
 
-        Document document = new Document(PageSize.A4,40,40,50,40);
+        Document document = new Document(PageSize.A4, 40, 40, 50, 40);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        PdfWriter.getInstance(document,out);
+        PdfWriter.getInstance(document, out);
         document.open();
 
-        Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD,24);
-        Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD,12);
-        Font normalFont = FontFactory.getFont(FontFactory.HELVETICA,11);
-        Font smallFont = FontFactory.getFont(FontFactory.HELVETICA,10);
-        Font boldFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD,11);
+        DecimalFormat df = new DecimalFormat("#.00");
+
+        Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22);
+        Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
+        Font normalFont = FontFactory.getFont(FontFactory.HELVETICA, 11);
+        Font smallFont = FontFactory.getFont(FontFactory.HELVETICA, 10);
+        Font companyFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16);
 
         /*
         ========================
-        HEADER SECTION
+        HEADER
         ========================
          */
 
         PdfPTable headerTable = new PdfPTable(2);
         headerTable.setWidthPercentage(100);
+        headerTable.setWidths(new float[]{60, 40});
 
-        PdfPCell leftCell = new PdfPCell();
-        leftCell.setBorder(Rectangle.NO_BORDER);
+        PdfPCell left = new PdfPCell();
+        left.setBorder(Rectangle.NO_BORDER);
 
-        try{
-            Image logo = Image.getInstance(getClass().getResource("/houseofadalogo.jpg"));
-            logo.scaleAbsolute(120,40);
-            leftCell.addElement(logo);
-        }catch(Exception e){
-            log.info("Logo not found");
-        }
+        left.addElement(new Paragraph("HOUSE OF ADA", companyFont));
+        left.addElement(new Paragraph("Fatehabad, Haryana 125050", smallFont));
+        left.addElement(new Paragraph("support@houseofada.com", smallFont));
 
-        leftCell.addElement(new Paragraph("HOUSE OF ADA",boldFont));
-        leftCell.addElement(new Paragraph("Fatehabad, Haryana 125050",smallFont));
-        leftCell.addElement(new Paragraph("support@houseofada.com",smallFont));
+        PdfPCell right = new PdfPCell();
+        right.setBorder(Rectangle.NO_BORDER);
+        right.setHorizontalAlignment(Element.ALIGN_RIGHT);
 
-        PdfPCell rightCell = new PdfPCell();
-        rightCell.setBorder(Rectangle.NO_BORDER);
-        rightCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        Paragraph title = new Paragraph("INVOICE", titleFont);
+        title.setAlignment(Element.ALIGN_RIGHT);
 
-        rightCell.addElement(new Paragraph("INVOICE",titleFont));
-        rightCell.addElement(new Paragraph("Order Code : "+order.getOrderCode(),normalFont));
-        rightCell.addElement(new Paragraph("Order ID : "+order.getId(),normalFont));
-        rightCell.addElement(new Paragraph("Date : "+
-                order.getCreatedAt().toLocalDate(),normalFont));
+        right.addElement(title);
+        right.addElement(new Paragraph("Order Code: " + order.getOrderCode(), smallFont));
+        right.addElement(new Paragraph("Order ID: " + order.getId(), smallFont));
+        right.addElement(new Paragraph("Date: " + order.getCreatedAt().toLocalDate(), smallFont));
 
-        headerTable.addCell(leftCell);
-        headerTable.addCell(rightCell);
-
-        headerTable.setSpacingAfter(20);
+        headerTable.addCell(left);
+        headerTable.addCell(right);
+        headerTable.setSpacingAfter(25);
 
         document.add(headerTable);
 
-
         /*
         ========================
-        CUSTOMER + ADDRESS
+        CUSTOMER DETAILS
         ========================
          */
 
         PdfPTable addressTable = new PdfPTable(2);
         addressTable.setWidthPercentage(100);
-        addressTable.setSpacingAfter(20);
+        addressTable.setWidths(new float[]{50, 50});
+        addressTable.setSpacingAfter(25);
 
         PdfPCell billCell = new PdfPCell();
-        billCell.setBorder(Rectangle.BOX);
+        billCell.setPadding(10);
 
-        billCell.addElement(new Paragraph("Bill To",headerFont));
-        billCell.addElement(new Paragraph(order.getUser().getName(),normalFont));
-        billCell.addElement(new Paragraph(order.getUser().getEmail(),normalFont));
+        billCell.addElement(new Paragraph("Bill To", headerFont));
+        billCell.addElement(new Paragraph(order.getUser().getName(), normalFont));
+        billCell.addElement(new Paragraph(order.getUser().getEmail(), normalFont));
 
         PdfPCell shipCell = new PdfPCell();
-        shipCell.setBorder(Rectangle.BOX);
+        shipCell.setPadding(10);
 
-        shipCell.addElement(new Paragraph("Delivery Address",headerFont));
+        shipCell.addElement(new Paragraph("Delivery Address", headerFont));
+        shipCell.addElement(new Paragraph(order.getShippingAddress().getCustomerName(), normalFont));
+        shipCell.addElement(new Paragraph(order.getShippingAddress().getPhone(), normalFont));
         shipCell.addElement(new Paragraph(
-                order.getShippingAddress().getCustomerName(),
-                normalFont));
-
-        shipCell.addElement(new Paragraph(
-                order.getShippingAddress().getPhone(),
-                normalFont));
-
-        shipCell.addElement(new Paragraph(
-                order.getShippingAddress().getAddressLine()+", "+
+                order.getShippingAddress().getAddressLine() + ", " +
                         order.getShippingAddress().getCity(),
                 normalFont));
-
         shipCell.addElement(new Paragraph(
                 order.getShippingAddress().getPincode(),
                 normalFont));
@@ -123,15 +114,15 @@ public class InvoiceService {
 
         document.add(addressTable);
 
-
         /*
         ========================
         PRODUCT TABLE
         ========================
          */
 
-        PdfPTable table = new PdfPTable(new float[]{5,2,2,2});
+        PdfPTable table = new PdfPTable(4);
         table.setWidthPercentage(100);
+        table.setWidths(new float[]{50, 15, 15, 20});
 
         table.addCell(getHeaderCell("Product"));
         table.addCell(getHeaderCell("Qty"));
@@ -140,29 +131,19 @@ public class InvoiceService {
 
         double total = 0;
 
-        for(OrderItem item : order.getItems()){
+        for (OrderItem item : order.getItems()) {
 
-            table.addCell(new PdfPCell(new Phrase(
-                    item.getProduct().getName(),normalFont)));
-
-            table.addCell(new PdfPCell(new Phrase(
-                    String.valueOf(item.getQuantity()),normalFont)));
-
-            table.addCell(new PdfPCell(new Phrase(
-                    "₹"+item.getPrice(),normalFont)));
-
-            double rowTotal = item.getPrice()*item.getQuantity();
-
-            table.addCell(new PdfPCell(new Phrase(
-                    "₹"+rowTotal,normalFont)));
-
+            double rowTotal = item.getPrice() * item.getQuantity();
             total += rowTotal;
+
+            table.addCell(getNormalCell(item.getProduct().getName()));
+            table.addCell(getNormalCell(String.valueOf(item.getQuantity())));
+            table.addCell(getNormalCell("₹" + df.format(item.getPrice())));
+            table.addCell(getNormalCell("₹" + df.format(rowTotal)));
         }
 
         table.setSpacingAfter(20);
-
         document.add(table);
-
 
         /*
         ========================
@@ -171,25 +152,20 @@ public class InvoiceService {
          */
 
         PdfPTable totalTable = new PdfPTable(2);
-        totalTable.setWidthPercentage(40);
+        totalTable.setWidthPercentage(30);
         totalTable.setHorizontalAlignment(Element.ALIGN_RIGHT);
 
-        PdfPCell label = new PdfPCell(
-                new Phrase("TOTAL",headerFont));
-
-        PdfPCell value = new PdfPCell(
-                new Phrase("₹"+total,headerFont));
+        PdfPCell label = new PdfPCell(new Phrase("TOTAL", headerFont));
+        PdfPCell value = new PdfPCell(new Phrase("₹" + df.format(total), headerFont));
 
         label.setBorder(Rectangle.NO_BORDER);
         value.setBorder(Rectangle.NO_BORDER);
-
         value.setHorizontalAlignment(Element.ALIGN_RIGHT);
 
         totalTable.addCell(label);
         totalTable.addCell(value);
 
         document.add(totalTable);
-
 
         /*
         ========================
@@ -211,17 +187,38 @@ public class InvoiceService {
         return new ByteArrayInputStream(out.toByteArray());
     }
 
-
-    private PdfPCell getHeaderCell(String text){
+    /*
+    ========================
+    HEADER CELL
+    ========================
+     */
+    private PdfPCell getHeaderCell(String text) {
 
         Font font = FontFactory.getFont(
-                FontFactory.HELVETICA_BOLD,12);
+                FontFactory.HELVETICA_BOLD, 12);
 
-        PdfPCell cell = new PdfPCell(
-                new Phrase(text,font));
+        PdfPCell cell = new PdfPCell(new Phrase(text, font));
 
-        cell.setBackgroundColor(BaseColor.LIGHT_GRAY);
+        cell.setPadding(8);
         cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        cell.setBackgroundColor(BaseColor.LIGHT_GRAY);
+
+        return cell;
+    }
+
+    /*
+    ========================
+    NORMAL CELL
+    ========================
+     */
+    private PdfPCell getNormalCell(String text) {
+
+        Font font = FontFactory.getFont(
+                FontFactory.HELVETICA, 11);
+
+        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+
+        cell.setPadding(8);
 
         return cell;
     }
