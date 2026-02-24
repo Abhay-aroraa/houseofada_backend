@@ -269,7 +269,7 @@ public class OrderService {
     @Transactional
     public Optional<AdminOrderDTO> getOrderByIdForAdmin(Long id) {
 
-        Optional<Order> orderOpt = orderRepository.findByIdWithDetails(id);
+        Optional<Order> orderOpt = orderRepository.findByIdWithDetail(id);
 
         if (orderOpt.isEmpty()) {
             return Optional.empty();
