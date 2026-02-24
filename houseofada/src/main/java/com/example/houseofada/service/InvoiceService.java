@@ -68,7 +68,6 @@ public class InvoiceService {
 
         right.addElement(title);
         right.addElement(new Paragraph("Order Code: " + order.getOrderCode(), smallFont));
-        right.addElement(new Paragraph("Order ID: " + order.getId(), smallFont));
         right.addElement(new Paragraph("Date: " + order.getCreatedAt().toLocalDate(), smallFont));
 
         headerTable.addCell(left);
