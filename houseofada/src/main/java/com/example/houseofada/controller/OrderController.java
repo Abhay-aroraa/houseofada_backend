@@ -12,10 +12,7 @@ import com.example.houseofada.service.RefundService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -121,39 +118,39 @@ public class OrderController {
         log.info("📄 Invoice API HIT — Order ID: {}", orderId);
 
         try {
-            log.info("📄 Invoice API HIT — Order ID: {}", orderId);
+
             Optional<Order> orderOpt = orderService.getById(orderId);
-            log.info("📄 Invoice API HIT — Order ID: {}", orderId);
+
             if (orderOpt.isEmpty()) {
-                log.error("❌ Order not found for ID: {}", orderId);
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("Order not found");
             }
 
-            log.info("✅ Order found. Generating invoice for: {}", orderOpt.get().getUser().getEmail());
-
-            ByteArrayInputStream pdf = invoiceService.generateInvoice(orderOpt);
-
-            log.info("✅ Invoice PDF generated successfully for Order ID {}", orderId);
+            ByteArrayInputStream pdf =
+                    invoiceService.generateInvoice(orderOpt);
 
             HttpHeaders headers = new HttpHeaders();
-            headers.add("Content-Disposition", "attachment; filename=HouseOfAda_Invoice_" + orderId + ".pdf");
+
+            headers.setContentDisposition(
+                    ContentDisposition
+                            .attachment()
+                            .filename("HouseOfAda_Invoice_" + orderId + ".pdf")
+                            .build()
+            );
 
             return ResponseEntity.ok()
                     .headers(headers)
                     .contentType(MediaType.APPLICATION_PDF)
-                    .body(new InputStreamResource(pdf));
+                    .body(pdf.readAllBytes());
 
         } catch (Exception e) {
 
-            log.error("🔥 ERROR while generating invoice for ID {}: {}", orderId, e.getMessage());
-            e.printStackTrace();
+            log.error("Invoice error: ", e);
 
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Invoice generation failed: " + e.getMessage());
         }
     }
-
 
 
 
