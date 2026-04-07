@@ -105,6 +105,14 @@ public class ProductService {
     // --------------------------------------------------------------------
     // ENTITY → DTO
     private ProductResponse toResponse(Product p) {
+
+        List<String> imageUrls = p.getImages() != null
+                ? p.getImages()
+                .stream()
+                .map(img -> img.getImageUrl())   // ✅ extract URL only
+                .toList()
+                : List.of();
+
         return new ProductResponse(
                 p.getId(),
                 p.getName(),
@@ -112,7 +120,8 @@ public class ProductService {
                 p.getPrice(),
                 p.getStock(),
                 p.getCategory(),
-                p.getImageUrl()
+                p.getImageUrl(),
+                imageUrls   // ✅ correct mapping
         );
     }
 }

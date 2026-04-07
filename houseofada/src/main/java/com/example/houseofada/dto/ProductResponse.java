@@ -1,6 +1,7 @@
 package com.example.houseofada.dto;
 
 
+import java.util.List;
 
 public record ProductResponse(
         Long id,
@@ -9,6 +10,7 @@ public record ProductResponse(
         double price,
         int stock,
         String category,
-        String imageUrl
+        String imageUrl,
+        List<String> images
 ) {}
 
