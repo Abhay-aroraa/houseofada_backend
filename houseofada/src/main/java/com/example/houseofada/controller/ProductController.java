@@ -110,6 +110,9 @@ public class ProductController {
                     .toList();
 
             productImageRepository.saveAll(gallery);
+
+            // ✅ ADD THIS LINE
+            savedProduct.setImages(gallery);
         }
         return savedProduct;
     }
