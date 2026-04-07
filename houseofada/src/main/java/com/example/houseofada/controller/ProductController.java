@@ -80,7 +80,7 @@ public class ProductController {
             @RequestParam int stock,
             @RequestParam String category,
             @RequestParam MultipartFile mainImage,
-            @RequestParam List<MultipartFile> images
+            @RequestParam(required = false) List<MultipartFile> images
     ) throws IOException {
 
         String mainImageUrl = imageUploadService.uploadImage(mainImage);
@@ -95,20 +95,22 @@ public class ProductController {
 
         Product savedProduct = productService.addProduct(product);
 
-        List<ProductImage> gallery = images.stream()
-                .map(img -> {
-                    try {
-                        return ProductImage.builder()
-                                .imageUrl(imageUploadService.uploadImage(img))
-                                .product(savedProduct)
-                                .build();
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                })
-                .toList();
+        if (images != null && !images.isEmpty()) {
+            List<ProductImage> gallery = images.stream()
+                    .map(img -> {
+                        try {
+                            return ProductImage.builder()
+                                    .imageUrl(imageUploadService.uploadImage(img))
+                                    .product(savedProduct)
+                                    .build();
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                    })
+                    .toList();
 
-        productImageRepository.saveAll(gallery);
+            productImageRepository.saveAll(gallery);
+        }
         return savedProduct;
     }
 
