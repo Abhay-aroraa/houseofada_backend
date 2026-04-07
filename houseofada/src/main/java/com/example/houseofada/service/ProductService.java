@@ -3,6 +3,7 @@ package com.example.houseofada.service;
 import com.example.houseofada.dto.ProductPageResponse;
 import com.example.houseofada.dto.ProductResponse;
 import com.example.houseofada.model.Product;
+import com.example.houseofada.model.ProductImage;
 import com.example.houseofada.repository.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -109,7 +110,7 @@ public class ProductService {
         List<String> imageUrls = p.getImages() != null
                 ? p.getImages()
                 .stream()
-                .map(img -> img.getImageUrl())   // ✅ extract URL only
+                .map(ProductImage::getImageUrl)
                 .toList()
                 : List.of();
 
@@ -123,5 +124,12 @@ public class ProductService {
                 p.getImageUrl(),
                 imageUrls   // ✅ correct mapping
         );
+    }
+
+    public List<ProductResponse> getProductsByCategory(String category) {
+        return productRepository.findByCategoryIgnoreCase(category)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 }

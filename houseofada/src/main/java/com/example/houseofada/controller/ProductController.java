@@ -44,18 +44,7 @@ public class ProductController {
     // CATEGORY
     @GetMapping("/category")
     public List<ProductResponse> getByCategory(@RequestParam String category) {
-        return productRepository.findByCategoryIgnoreCase(category)
-                .stream()
-                .map(p -> new ProductResponse(
-                        p.getId(),
-                        p.getName(),
-                        p.getDescription(),
-                        p.getPrice(),
-                        p.getStock(),
-                        p.getCategory(),
-                        p.getImageUrl()
-                ))
-                .toList();
+        return productService.getProductsByCategory(category);
     }
 
     // LATEST
