@@ -54,7 +54,7 @@ public class PaymentController {
             }
 
             // ✅ If verified, create the actual order
-            log.info("✅ Payment verified. Creating order for user: {}", request.getOrderRequest().getUserId());
+            log.info("✅ Payment verified. Creating order for the user: {}", request.getOrderRequest().getUserId());
             OrderResponseDTO savedOrder = orderService.createOrderAfterPayment(
                     request.getOrderRequest(),
                     request.getRazorpayOrderId(),

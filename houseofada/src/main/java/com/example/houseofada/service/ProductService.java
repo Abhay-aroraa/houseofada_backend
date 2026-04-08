@@ -103,8 +103,7 @@ public class ProductService {
         productRepository.deleteById(productId);
     }
 
-    // --------------------------------------------------------------------
-    // ENTITY → DTO
+
     private ProductResponse toResponse(Product p) {
 
         List<String> imageUrls = p.getImages() != null
@@ -122,7 +121,7 @@ public class ProductService {
                 p.getStock(),
                 p.getCategory(),
                 p.getImageUrl(),
-                imageUrls   // ✅ correct mapping
+                imageUrls
         );
     }
 
