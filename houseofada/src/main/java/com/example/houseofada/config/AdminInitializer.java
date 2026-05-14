@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-@Profile("dev")
 public class AdminInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
