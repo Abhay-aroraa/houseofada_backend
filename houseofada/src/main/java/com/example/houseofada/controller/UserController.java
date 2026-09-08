@@ -4,6 +4,8 @@ import com.example.houseofada.model.AuthRequest;
 import com.example.houseofada.model.Product;
 import com.example.houseofada.model.User;
 import com.example.houseofada.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import com.example.houseofada.security.JwtUtil;
 import com.example.houseofada.service.EmailService;
 import com.example.houseofada.service.OtpService;
@@ -73,7 +75,7 @@ public class UserController {
     }
 
 
-@PostMapping("/send-otp")
+    @PostMapping("/send-otp")
 public ResponseEntity<Map<String, String>> sendOtp(
         @RequestBody Map<String, String> request) {
 
@@ -86,21 +88,16 @@ public ResponseEntity<Map<String, String>> sendOtp(
     Map<String, String> response = new HashMap<>();
 
     if (sent) {
-
         response.put("message", "OTP sent successfully");
-
         return ResponseEntity.ok(response);
-
     } else {
-
         response.put("message", "Failed to send OTP email");
 
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(response);
     }
-}
-
+};
 
 
 
