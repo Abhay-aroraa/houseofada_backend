@@ -72,18 +72,36 @@ public class UserController {
         log.info("user deleted successfully: {}", userId);
     }
 
-    @PostMapping("/send-otp")
-    public ResponseEntity<Map<String, String>> sendOtp(@RequestBody Map<String, String> request) {
-        String email = request.get("email");
-        String otp = otpService.generateOtp(email);
-        emailService.sendOtpEmail(email, otp);
 
-        log.info("OTP for {} is {}", email, otp);
+@PostMapping("/send-otp")
+public ResponseEntity<Map<String, String>> sendOtp(
+        @RequestBody Map<String, String> request) {
 
-        Map<String, String> response = new HashMap<>();
-        response.put("message", "OTP sent successfully to " + email);
+    String email = request.get("email");
+
+    String otp = otpService.generateOtp(email);
+
+    boolean sent = emailService.sendOtpEmail(email, otp);
+
+    Map<String, String> response = new HashMap<>();
+
+    if (sent) {
+
+        response.put("message", "OTP sent successfully");
+
         return ResponseEntity.ok(response);
+
+    } else {
+
+        response.put("message", "Failed to send OTP email");
+
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(response);
     }
+}
+```
+
 
 
     @Transactional
