@@ -100,7 +100,7 @@ public ResponseEntity<Map<String, String>> sendOtp(
                 .body(response);
     }
 }
-```
+
 
 
 
