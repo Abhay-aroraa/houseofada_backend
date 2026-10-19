@@ -61,7 +61,7 @@ public class SecurityConfig {
                                 CookieCsrfTokenRepository.withHttpOnlyFalse()
                         )
                         .csrfTokenRequestHandler(
-                                new XorCsrfTokenRequestAttributeHandler()
+                                new CsrfTokenRequestAttributeHandler()
                         )
                 )
 
