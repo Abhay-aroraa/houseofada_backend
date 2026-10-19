@@ -58,11 +58,12 @@ public class UserController {
         this.passwordEncoder = passwordEncoder;
         this.cartRepository = cartRepository;
         this.jwtUtil = jwtUtil;
-    }
-    @GetMapping("/csrf")
+    }@GetMapping("/csrf")
     public ResponseEntity<Map<String, String>> getCsrfToken(
             CsrfToken csrfToken
     ) {
+        System.out.println("CSRF token generated: " + csrfToken.getToken());
+
         return ResponseEntity.ok(
                 Map.of("token", csrfToken.getToken())
         );

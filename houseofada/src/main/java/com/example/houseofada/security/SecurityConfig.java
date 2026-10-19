@@ -48,7 +48,7 @@ public class SecurityConfig {
                     var corsConfig = new org.springframework.web.cors.CorsConfiguration();
                     corsConfig.setAllowedOrigins(List.of(
                             "http://localhost:5173",
-                            "https://houseofada.vercel.app/"
+                            "https://houseofada.vercel.app"
                     ));
                     corsConfig.setAllowedMethods(List.of("GET","POST","PUT","DELETE","OPTIONS"));
                     corsConfig.setAllowedHeaders(List.of("*"));
