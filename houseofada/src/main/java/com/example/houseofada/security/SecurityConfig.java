@@ -47,7 +47,7 @@ public class SecurityConfig {
                 CookieCsrfTokenRepository.withHttpOnlyFalse();
 
         csrfRepository.setCookieCustomizer(cookie -> cookie
-                .sameSite("None")
+                .sameSite("Lax")
                 .secure(true)
                 .path("/")
         );
