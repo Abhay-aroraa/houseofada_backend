@@ -1,5 +1,6 @@
 package com.example.houseofada.controller;
 import com.example.houseofada.repository.CartRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseCookie;
 
@@ -58,16 +59,26 @@ public class UserController {
         this.passwordEncoder = passwordEncoder;
         this.cartRepository = cartRepository;
         this.jwtUtil = jwtUtil;
-    }@GetMapping("/csrf")
+    }
+
+    @GetMapping("/csrf")
     public ResponseEntity<Map<String, String>> getCsrfToken(
-            CsrfToken csrfToken
+            HttpServletRequest request
     ) {
-        System.out.println("CSRF token generated: " + csrfToken.getToken());
+        CsrfToken csrfToken = (CsrfToken) request.getAttribute(
+                CsrfToken.class.getName()
+        );
+
+        if (csrfToken == null) {
+            return ResponseEntity.status(500)
+                    .body(Map.of("error", "CSRF token unavailable"));
+        }
 
         return ResponseEntity.ok(
                 Map.of("token", csrfToken.getToken())
         );
     }
+
 
     @PostMapping("/login")
     public ResponseEntity<?> login(
