@@ -19,7 +19,6 @@ public class CartController {
     @Autowired
     private CartService cartService;
 
-
     @PostMapping("/add/{userId}")
     public ResponseEntity<CartDto> addItemToCart(
             @PathVariable Long userId,
@@ -59,7 +58,6 @@ public class CartController {
         CartDto updatedCart = cartService.updateQuantity(userId, productId, size, quantity);
         return ResponseEntity.ok(updatedCart);
     }
-
 
     @DeleteMapping("/remove/{userId}")
     public ResponseEntity<CartDto> removeItem(

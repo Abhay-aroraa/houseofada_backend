@@ -21,7 +21,7 @@ public class User {
     @Column(nullable = false, unique = true)  // email must be unique
     private String email;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private String password;
     // store hashed password
     @Column(nullable = false)
@@ -30,4 +30,8 @@ public class User {
     // ✅ REQUIRED for Spring Security
     @Column(nullable = false)
     private boolean enabled;
+    
+    private String provider;
+    private String providerId;
+
 }

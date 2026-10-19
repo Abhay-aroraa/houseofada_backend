@@ -21,6 +21,7 @@ public class AdminController {
     @Autowired
     private OrderService orderService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{orderId}/dispatch")
     public ResponseEntity<?> dispatchOrder(
             @PathVariable Long orderId,
@@ -38,7 +39,7 @@ public class AdminController {
                 )
         );
     }
-
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{orderId}/inprocess")
     public ResponseEntity<?> inMaking(@PathVariable Long orderId){
 
@@ -55,7 +56,7 @@ public class AdminController {
     }
 
 
-
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{orderId}/delivered")
      public  ResponseEntity<?> orderDelivered(@PathVariable Long orderId){
         log.info("Request for order delivery id is | orderId={}",orderId);

@@ -67,7 +67,7 @@ public class OrderService {
                 .addressLine(request.getShippingAddress().getAddressLine())
                 .city(request.getShippingAddress().getCity())
                 .pincode(request.getShippingAddress().getPincode())
-                .user(user) // optional but recommended
+                .user(user)
                 .build();
 
         Address savedAddress = addressRepository.save(address);

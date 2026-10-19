@@ -35,13 +35,13 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findByIdWithDetails(@Param("id") Long id);
 
     @Query("""
-SELECT o FROM Order o
-LEFT JOIN FETCH o.items i
-LEFT JOIN FETCH i.product
-LEFT JOIN FETCH o.user
-LEFT JOIN FETCH o.shippingAddress
-WHERE o.id = :id
-""")
+       SELECT o FROM Order o
+       LEFT JOIN FETCH o.items i
+       LEFT JOIN FETCH i.product
+       LEFT JOIN FETCH o.user
+       LEFT JOIN FETCH o.shippingAddress
+       WHERE o.id = :id
+       """)
     Optional<Order> findByIdWithDetail(Long id);
 
     long countByShippingAddressIdAndStatusNotIn(

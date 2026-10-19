@@ -49,10 +49,11 @@ public class OrderController {
 
     // Get all orders of logged-in user
     @GetMapping("/myorders")
-    public ResponseEntity<?> getMyOrders(@RequestHeader("Authorization") String token) {
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> getMyOrders(Principal principal) {
         try {
 
-            String email = jwtUtil.extractEmail(token.substring(7));
+            String email = principal.getName();
 
             List<MyOrderDTO> orders = orderService.getMyOrders(email);
 
@@ -61,11 +62,9 @@ public class OrderController {
         } catch (Exception e) {
 
             e.printStackTrace();
-
             return ResponseEntity.status(500).body(e.getMessage());
         }
     }
-
 
 
 

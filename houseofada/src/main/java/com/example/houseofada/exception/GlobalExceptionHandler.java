@@ -7,9 +7,11 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import java.util.HashMap;
 import java.util.Map;
-
+import lombok.extern.slf4j.Slf4j;
 @ControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
+
 
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<?> userNotFound(UserNotFoundException ex) {
@@ -38,7 +40,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> generalException(Exception ex) {
-        return errorResponse("Something went wrong!", HttpStatus.INTERNAL_SERVER_ERROR);
+
+        log.error("🔥 UNHANDLED EXCEPTION:", ex);
+
+        return errorResponse(
+                "Something went wrong!",
+                HttpStatus.INTERNAL_SERVER_ERROR
+        );
     }
 
     private ResponseEntity<?> errorResponse(String message, HttpStatus status) {
