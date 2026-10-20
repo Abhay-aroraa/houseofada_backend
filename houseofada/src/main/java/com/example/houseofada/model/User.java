@@ -21,7 +21,7 @@ public class User {
     @Column(nullable = false, unique = true)  // email must be unique
     private String email;
 
-    @Column(nullable = true)
+    @Column(nullable = false)
     private String password;
     // store hashed password
     @Column(nullable = false)

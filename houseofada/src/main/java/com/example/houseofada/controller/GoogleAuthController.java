@@ -12,9 +12,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
+import java.util.UUID;
+
 
 @RestController
 @RequestMapping("/auth")
@@ -24,6 +27,7 @@ public class GoogleAuthController {
     private final GoogleAuthService googleAuthService;
     private final UserRepository userRepository;
     private final JwtUtil jwtUtil;
+    private final PasswordEncoder passwordEncoder;
 
     @PostMapping("/google")
     public ResponseEntity<GoogleAuthResponse> googleLogin(
@@ -49,7 +53,7 @@ public class GoogleAuthController {
                     User newUser = User.builder()
                             .name(name)
                             .email(email)
-                            .password(null)
+                            .password(passwordEncoder.encode(UUID.randomUUID().toString()))
                             .role("USER")
                             .enabled(true)
                             .provider("GOOGLE")
