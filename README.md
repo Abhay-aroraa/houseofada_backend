@@ -15,7 +15,8 @@ This backend is deployed on a free-tier server, so it may take 30–60 seconds t
 
 ✨ Features
 🔐 Authentication & Security
-JWT-based authentication
+Session based authentication
+Oauth auhthentication for better user experience
 Role-based access (Admin / User)
 Secure API endpoints using Spring Security
 🛍️ Product Management
