@@ -5,6 +5,11 @@ This is the backend service for the House of Ada E-Commerce Platform, built usin
 🚀 Live API
 https://houseofada.vercel.app/home
 
+
+admin credentials
+houseofada@gmail.com
+houseofada
+
 ⚠️ Important Note:
 This backend is deployed on a free-tier server, so it may take 30–60 seconds to wake up on the first request.
 
