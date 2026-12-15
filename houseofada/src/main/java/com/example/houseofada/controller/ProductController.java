@@ -1,14 +1,19 @@
 package com.example.houseofada.controller;
 
+import com.example.houseofada.dto.BulkProductResponse;
 import com.example.houseofada.dto.ProductPageResponse;
 import com.example.houseofada.dto.ProductResponse;
 import com.example.houseofada.model.Product;
 import com.example.houseofada.model.ProductImage;
 import com.example.houseofada.repository.ProductImageRepository;
 import com.example.houseofada.repository.ProductRepository;
+import com.example.houseofada.service.BulkProductService;
 import com.example.houseofada.service.ImageUploadService;
 import com.example.houseofada.service.ProductService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -28,17 +33,19 @@ public class ProductController {
     private final ImageUploadService imageUploadService;
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
+    private final BulkProductService bulkProductService;
 
     public ProductController(
             ProductService productService,
             ImageUploadService imageUploadService,
             ProductRepository productRepository,
-            ProductImageRepository productImageRepository
+            ProductImageRepository productImageRepository, BulkProductService bulkProductService
     ) {
         this.productService = productService;
         this.imageUploadService = imageUploadService;
         this.productRepository = productRepository;
         this.productImageRepository = productImageRepository;
+        this.bulkProductService = bulkProductService;
     }
 
     // CATEGORY
@@ -47,12 +54,41 @@ public class ProductController {
         return productService.getProductsByCategory(category);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping(
+            value = "/bulk-upload",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<BulkProductResponse> bulkUploadProducts(
+            @RequestParam("file") MultipartFile file
+    ) throws IOException {
+
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Please select a file");
+        }
+
+        BulkProductResponse response =
+                bulkProductService.uploadProducts(file);
+
+        return ResponseEntity.ok(response);
+    }
+
     // LATEST
     @GetMapping("/latest")
     public ProductPageResponse getLatestProducts(@RequestParam int page) {
         return productService.getLatestProducts(page);
     }
 
+
+    @GetMapping("/pagination")
+    public Page<Product> getPagination(
+            @RequestParam int page,
+            @RequestParam int size,
+            @RequestParam(defaultValue = "price") String sortBy,
+            @RequestParam(defaultValue = "asc") String direction
+    ){
+        return productService.pagination(page,size,sortBy,direction);
+    }
     // BY ID
     @GetMapping("/id/{productId}")
     public ResponseEntity<ProductResponse> getProductById(@PathVariable Long productId) {

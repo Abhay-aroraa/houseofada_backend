@@ -103,12 +103,17 @@ public class JwtFilter extends OncePerRequestFilter {
             }
 
             User user = userOptional.get();
+            String role = user.getRole().toString();
+
+            String authority = role.startsWith("ROLE_")
+                    ? role
+                    : "ROLE_" + role;
 
             UserDetails userDetails =
                     org.springframework.security.core.userdetails.User
                             .withUsername(user.getEmail())
                             .password("")
-                            .authorities("ROLE_" + user.getRole())
+                            .authorities(authority)
                             .build();
 
             if (jwtUtil.validateToken(token, userDetails)) {

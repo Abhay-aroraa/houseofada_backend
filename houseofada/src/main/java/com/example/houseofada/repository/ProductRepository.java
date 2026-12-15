@@ -2,6 +2,8 @@ package com.example.houseofada.repository;
 
 import com.example.houseofada.model.Product;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -19,5 +21,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id = :id")
     Product findProductForUpdate(@Param("id") Long id);
+
+    Page<Product> findAll(Pageable pageable);
+    boolean existsByNameIgnoreCase(String name);
+
 
 }

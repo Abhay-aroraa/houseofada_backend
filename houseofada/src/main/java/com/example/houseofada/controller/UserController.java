@@ -26,6 +26,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import com.example.houseofada.service.RateLimitService;
+import org.springframework.dao.DataAccessException;
+import java.util.Locale;
 
 import java.security.Principal;
 import java.util.HashMap;
@@ -45,17 +48,19 @@ public class UserController {
     private final OtpService otpService;
     private final EmailService emailService;
     private final UserRepository userRepository;
+    private final RateLimitService rateLimitService;
     private final PasswordEncoder passwordEncoder;
     private final CartRepository cartRepository;
     private final JwtUtil jwtUtil;
 
     public UserController(UserService userService, OtpService otpService,
-                          EmailService emailService, UserRepository userRepository, CartRepository cartRepository,
+                          EmailService emailService, UserRepository userRepository, RateLimitService rateLimitService, CartRepository cartRepository,
                           PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
         this.userService = userService;
         this.otpService = otpService;
         this.emailService = emailService;
         this.userRepository = userRepository;
+        this.rateLimitService = rateLimitService;
         this.passwordEncoder = passwordEncoder;
         this.cartRepository = cartRepository;
         this.jwtUtil = jwtUtil;
@@ -127,6 +132,8 @@ public class UserController {
                 Map.of("message", "User deleted successfully")
         );
     }
+
+
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> getCurrentUser(Principal principal) {
@@ -143,20 +150,110 @@ public class UserController {
 
         return ResponseEntity.ok(response);
     }
+
+
     @PostMapping("/send-otp")
-    public ResponseEntity<Map<String, String>> sendOtp(@RequestBody Map<String, String> request) {
+    public ResponseEntity<?> sendOtp(
+            @RequestBody Map<String, String> request
+    ) {
 
         String email = request.get("email");
-        String otp = otpService.generateOtp(email);
 
-        log.info("STEP 2: /auth/send-otp endpoint reached");
-        emailService.sendOtpEmail(email, otp);
+        if (email == null || email.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of(
+                            "error", "Email is required"
+                    ));
+        }
 
+        email = email.trim().toLowerCase(Locale.ROOT);
 
+        if (email.length() > 254 ||
+                !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
 
-        Map<String, String> response = new HashMap<>();
-        response.put("message", "OTP sent successfully to " + email);
-        return ResponseEntity.ok(response);
+            return ResponseEntity.badRequest()
+                    .body(Map.of(
+                            "error", "Invalid email address"
+                    ));
+        }
+
+        try {
+
+            // STEP 1: Check Redis cooldown
+            if (!rateLimitService.allowOtpRequest(email)) {
+
+                long remaining = Math.max(
+                        rateLimitService.getRemainingCooldown(email),
+                        1
+                );
+
+                return ResponseEntity.status(429)
+                        .header(
+                                "Retry-After",
+                                String.valueOf(remaining)
+                        )
+                        .body(Map.of(
+                                "error", "Please wait before requesting another OTP",
+                                "retryAfter", remaining
+                        ));
+            }
+
+            // STEP 2: Check existing user
+            if (userRepository.existsByEmail(email)) {
+
+                return ResponseEntity.badRequest()
+                        .body(Map.of(
+                                "error", "User already exists"
+                        ));
+            }
+
+            // STEP 3: Generate and store OTP in Redis
+            String otp = otpService.generateOtp(email);
+
+            // STEP 4: Send email through Brevo
+            boolean sent = emailService.sendOtpEmail(
+                    email, otp
+            );
+
+            long remaining = rateLimitService
+                    .getRemainingCooldown(email);
+
+            if (!sent) {
+
+                return ResponseEntity.status(502)
+                        .body(Map.of(
+                                "error", "Failed to send OTP",
+                                "retryAfter", remaining
+                        ));
+            }
+
+            // STEP 5: Return response to frontend
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message", "OTP sent successfully",
+                            "retryAfter", remaining,
+                            "expiresIn", 300
+                    )
+            );
+
+        } catch (DataAccessException ex) {
+
+            log.error("OTP storage or rate limit unavailable", ex);
+
+            return ResponseEntity.status(503)
+                    .body(Map.of(
+                            "error", "Service temporarily unavailable"
+                    ));
+
+        } catch (Exception ex) {
+
+            log.error("Error processing OTP request", ex);
+
+            return ResponseEntity.internalServerError()
+                    .body(Map.of(
+                            "error", "Failed to process OTP request"
+                    ));
+        }
     }
 
     @Transactional
@@ -166,7 +263,9 @@ public class UserController {
             HttpServletResponse httpResponse
     ) {
 
-        String email = request.get("email").trim();
+        String email = request.get("email")
+                .trim()
+                .toLowerCase(Locale.ROOT);
         String otp = request.get("otp").trim();
         String name = request.get("name").trim();
         String password = request.get("password").trim();

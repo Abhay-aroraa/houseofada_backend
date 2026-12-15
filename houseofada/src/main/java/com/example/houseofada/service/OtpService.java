@@ -1,91 +1,160 @@
 package com.example.houseofada.service;
 
-import com.example.houseofada.model.OtpVerification;
 import com.example.houseofada.model.User;
-import com.example.houseofada.repository.OtpVerificationRepository;
 import com.example.houseofada.security.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.Random;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
 
 @Slf4j
 @Service
 public class OtpService {
 
-    private final OtpVerificationRepository otpRepository;
+    private final StringRedisTemplate redisTemplate;
     private final JwtUtil jwtUtil;
 
-    public OtpService(OtpVerificationRepository otpRepository,
-                      JwtUtil jwtUtil) {
-        this.otpRepository = otpRepository;
+    private final SecureRandom random = new SecureRandom();
+
+    private static final String OTP_PREFIX =
+            "houseofada:otp:verification:";
+
+    private static final Duration OTP_TTL =
+            Duration.ofMinutes(5);
+
+    @Value("${OTP_SECRET}")
+    private String otpSecret;
+
+    public OtpService(
+            StringRedisTemplate redisTemplate,
+            JwtUtil jwtUtil
+    ) {
+        this.redisTemplate = redisTemplate;
         this.jwtUtil = jwtUtil;
     }
 
-    @Transactional
     public String generateOtp(String email) {
 
-        String otp = String.valueOf(100000 + new Random().nextInt(900000));
+        String key = getKey(email);
 
-        OtpVerification entity =
-                otpRepository.findByEmail(email)
-                        .orElse(new OtpVerification());
+        String otp = String.valueOf(
+                100000 + random.nextInt(900000)
+        );
 
-        entity.setEmail(email);
-        entity.setOtp(otp);
-        entity.setExpiresAt(LocalDateTime.now().plusMinutes(5));
+        String hashedOtp = hashOtp(key, otp);
 
-        otpRepository.save(entity);
+        redisTemplate.opsForValue().set(
+                key,
+                hashedOtp + ":0",
+                OTP_TTL
+        );
 
-        log.info("OTP generated for {}", email);
+        log.info("Verification OTP generated");
 
         return otp;
     }
 
-    @Transactional
     public boolean isOtpValid(String email, String otp) {
 
-        email = email.trim();
-        otp = otp.trim();
-
-        OtpVerification entity = otpRepository.findByEmail(email).orElse(null);
-
-        if (entity == null) {
-            log.warn("No OTP found for {}", email);
+        if (otp == null || !otp.trim().matches("[0-9]{6}")) {
             return false;
         }
 
-        log.info("Entered OTP: '{}'", otp);
-        log.info("Saved OTP: '{}'", entity.getOtp());
+        String key = getKey(email);
 
-        if (entity.getExpiresAt().isBefore(LocalDateTime.now())) {
+        String hashedOtp = hashOtp(key, otp.trim());
 
-            log.warn("OTP expired for {}", email);
+        Long result = redisTemplate.execute(
+                VERIFY_SCRIPT,
+                List.of(key),
+                hashedOtp
+        );
 
-            otpRepository.deleteByEmail(email);
-
-            return false;
-        }
-
-        if (!entity.getOtp().trim().equals(otp)) {
-
-            log.warn("OTP mismatch for {}", email);
-
-            return false;
-        }
-
-        otpRepository.deleteByEmail(email);
-
-        log.info("OTP verified successfully for {}", email);
-
-        return true;
+        return Long.valueOf(1L).equals(result);
     }
 
+    private String getKey(String email) {
+
+        return OTP_PREFIX +
+                email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String hashOtp(String key, String otp) {
+
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+
+            mac.init(new SecretKeySpec(
+                    otpSecret.getBytes(StandardCharsets.UTF_8),
+                    "HmacSHA256"
+            ));
+
+            byte[] hash = mac.doFinal(
+                    (key + ":" + otp)
+                            .getBytes(StandardCharsets.UTF_8)
+            );
+
+            return HexFormat.of().formatHex(hash);
+
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "OTP hashing failed", e
+            );
+        }
+    }
 
     public String generateTokenForUser(User user) {
-        return jwtUtil.generateToken(user.getEmail(), user.getRole());
-    }
-}
 
+        return jwtUtil.generateToken(
+                user.getEmail(),
+                user.getRole()
+        );
+    }
+
+    private static final DefaultRedisScript<Long> VERIFY_SCRIPT =
+            new DefaultRedisScript<>("""
+                local value = redis.call('GET', KEYS[1])
+
+                if not value then
+                    return 0
+                end
+
+                local hash, attempts =
+                    string.match(value, '^([^:]+):(%d+)$')
+
+                if not hash then
+                    return 0
+                end
+
+                if hash == ARGV[1] then
+                    redis.call('DEL', KEYS[1])
+                    return 1
+                end
+
+                attempts = tonumber(attempts) + 1
+
+                if attempts >= 5 then
+                    redis.call('DEL', KEYS[1])
+                    return 0
+                end
+
+                redis.call(
+                    'SET',
+                    KEYS[1],
+                    hash .. ':' .. attempts,
+                    'KEEPTTL'
+                )
+
+                return 0
+                """, Long.class);
+}

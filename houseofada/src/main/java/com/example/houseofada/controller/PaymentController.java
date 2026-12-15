@@ -41,6 +41,7 @@ public class PaymentController {
     }
 
     @PostMapping("/verify")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<?> verifyPayment(@RequestBody PaymentVerificationRequest request) {
         log.info("🔍 Verifying payment: {}", request);
 

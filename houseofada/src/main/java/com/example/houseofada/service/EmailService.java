@@ -33,13 +33,19 @@ public class EmailService {
         );
     }
 
-    public boolean sendForgotPasswordOtp(String to, String otp, String unused) {
+    public boolean sendForgotPasswordOtp(
+            String to,
+            String otp,
+            String unused
+    ) {
 
         return sendEmail(
                 to,
                 "House of Ada - Password Reset OTP",
                 "<h2>Password Reset OTP: " + otp + "</h2>" +
-                "<p>This OTP is valid for 10 minutes.</p>"
+                        "<p>This OTP is valid for 5 minutes.</p>" +
+                        "<p>If you did not request a password reset, " +
+                        "please ignore this email.</p>"
         );
     }
 

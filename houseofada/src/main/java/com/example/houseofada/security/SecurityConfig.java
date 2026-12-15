@@ -48,7 +48,7 @@ public class SecurityConfig {
 
         csrfRepository.setCookieCustomizer(cookie -> cookie
                 .sameSite("Lax")
-                .secure(true)
+                .secure(false)
                 .path("/")
         );
 
@@ -60,6 +60,7 @@ public class SecurityConfig {
                     corsConfig.setAllowedOrigins(List.of(
                             "http://localhost:5173",
                             "https://houseofada.vercel.app"
+
                     ));
 
                     corsConfig.setAllowedMethods(List.of(
@@ -96,6 +97,9 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
 
                         .requestMatchers("/api/admin/orders/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/products/bulk-upload")
                         .hasRole("ADMIN")
 
                         .requestMatchers("/api/orders/**")
